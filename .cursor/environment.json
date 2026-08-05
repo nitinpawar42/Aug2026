@@ -1,0 +1,15 @@
+{
+  "name": "BharatBazaar",
+  "install": "./scripts/cloud-agent-install.sh",
+  "terminals": [
+    {
+      "name": "api",
+      "command": "npm run dev:server"
+    },
+    {
+      "name": "client",
+      "command": "npm run dev:client"
+    }
+  ],
+  "ports": [5000, 5173]
+}
