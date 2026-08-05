@@ -91,10 +91,24 @@ db.exec(`
   );
 `);
 
-// Migrate older DBs that were created before role existed
-const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
-if (!userCols.includes('role')) {
-  db.exec(`ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'`);
+function ensureColumn(table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
+
+ensureColumn('users', 'role', `TEXT NOT NULL DEFAULT 'customer'`);
+
+// Amazon-style fulfillment fields (single seller = store admin)
+ensureColumn('orders', 'tracking_number', 'TEXT');
+ensureColumn('orders', 'tracking_url', 'TEXT');
+ensureColumn('orders', 'shipping_notes', 'TEXT');
+ensureColumn('orders', 'shipped_at', 'TEXT');
+ensureColumn('orders', 'delivered_at', 'TEXT');
+ensureColumn('orders', 'packed_at', 'TEXT');
+ensureColumn('orders', 'payment_confirmed_at', 'TEXT');
+ensureColumn('orders', 'payment_method', `TEXT DEFAULT 'razorpay'`);
+ensureColumn('orders', 'seller_name', `TEXT DEFAULT 'BharatBazaar'`);
 
 module.exports = db;

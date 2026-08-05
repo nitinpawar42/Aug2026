@@ -53,8 +53,12 @@ export default function ProductDetail() {
           <span className="rating">★ {product.rating}</span>
         </div>
         <p>{product.description}</p>
+        <div className="shipping-box" style={{ marginBottom: '1rem' }}>
+          <strong>Sold by BharatBazaar</strong>
+          <div className="muted">Single official seller · ships across India</div>
+        </div>
         <p style={{ fontSize: '0.9rem' }}>
-          Ships across India · Weight {product.weight_grams}g · {product.stock} in stock
+          Weight {product.weight_grams}g · {product.stock} in stock
         </p>
 
         <div className="qty-row">

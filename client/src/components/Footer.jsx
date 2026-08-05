@@ -4,9 +4,9 @@ export default function Footer() {
       <div className="container footer-inner">
         <div>
           <strong style={{ color: 'var(--forest)', fontFamily: 'var(--font-display)' }}>BharatBazaar</strong>
-          <div>Pan-India delivery · Razorpay secure payments · GST invoices</div>
+          <div>Single-seller store · Razorpay payments · Trackable shipping</div>
         </div>
-        <div>© {new Date().getFullYear()} BharatBazaar. Built for Indian shoppers.</div>
+        <div>© {new Date().getFullYear()} BharatBazaar. Customer accounts with Amazon-style order tracking.</div>
       </div>
     </footer>
   );

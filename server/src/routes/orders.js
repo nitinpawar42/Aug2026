@@ -170,11 +170,14 @@ router.post('/verify-payment', authRequired, (req, res) => {
         UPDATE orders SET
           status = 'confirmed',
           payment_status = 'paid',
+          payment_confirmed_at = ?,
+          seller_name = 'BharatBazaar',
           razorpay_payment_id = ?,
           razorpay_signature = ?,
           razorpay_order_id = ?
         WHERE id = ?
       `).run(
+        new Date().toISOString(),
         razorpayPaymentId,
         razorpaySignature || 'demo_signature',
         razorpayOrderId || order.razorpay_order_id,

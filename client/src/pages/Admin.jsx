@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import { formatINR } from '../components/ProductCard';
 import { useAuth } from '../context/StoreContext';
+import { buildTimeline } from '../utils/orderTracking';
 
 const EMPTY_PRODUCT = {
   name: '',
@@ -32,6 +33,16 @@ export default function Admin() {
   const [tab, setTab] = useState('orders');
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [shipForm, setShipForm] = useState({
+    tracking_number: '',
+    tracking_url: '',
+    shipping_courier: '',
+    shipping_eta_days: '',
+    shipping_notes: '',
+    status: 'shipped',
+  });
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
@@ -58,9 +69,31 @@ export default function Admin() {
   }
 
   useEffect(() => {
-    loadAll().catch((err) => setError(err.response?.data?.error || 'Failed to load admin data'));
+    loadAll().catch((err) => setError(err.response?.data?.error || 'Failed to load seller console'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!selectedOrderId) {
+      setSelectedOrder(null);
+      return;
+    }
+    api
+      .get(`/admin/orders/${selectedOrderId}`)
+      .then((res) => {
+        const order = res.data.order;
+        setSelectedOrder(order);
+        setShipForm({
+          tracking_number: order.tracking_number || '',
+          tracking_url: order.tracking_url || '',
+          shipping_courier: order.shipping_courier || '',
+          shipping_eta_days: order.shipping_eta_days || '',
+          shipping_notes: order.shipping_notes || '',
+          status: order.status === 'delivered' ? 'delivered' : 'shipped',
+        });
+      })
+      .catch((err) => setError(err.response?.data?.error || 'Failed to load order'));
+  }, [selectedOrderId]);
 
   const categoryOptions = useMemo(() => categories.map((c) => c.name), [categories]);
 
@@ -68,6 +101,51 @@ export default function Admin() {
     setMessage(msg);
     setError('');
     setTimeout(() => setMessage(''), 2500);
+  }
+
+  async function refreshSelected() {
+    if (!selectedOrderId) return;
+    const res = await api.get(`/admin/orders/${selectedOrderId}`);
+    setSelectedOrder(res.data.order);
+    await loadAll();
+  }
+
+  async function confirmPayment(orderId) {
+    setBusy(true);
+    try {
+      await api.post(`/admin/orders/${orderId}/confirm-payment`);
+      flash('Payment confirmed');
+      await refreshSelected();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Could not confirm payment');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveShipping(e) {
+    e.preventDefault();
+    if (!selectedOrderId) return;
+    setBusy(true);
+    try {
+      await api.put(`/admin/orders/${selectedOrderId}/shipping`, {
+        ...shipForm,
+        shipping_eta_days: shipForm.shipping_eta_days ? Number(shipForm.shipping_eta_days) : undefined,
+      });
+      flash('Shipping / tracking details saved');
+      await refreshSelected();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Could not save shipping');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateOrderStatus(id, status) {
+    await api.patch(`/admin/orders/${id}/status`, { status });
+    flash(`Order marked ${status}`);
+    if (selectedOrderId === id) await refreshSelected();
+    else await loadAll();
   }
 
   async function saveProduct(e) {
@@ -88,12 +166,9 @@ export default function Admin() {
         flash('Product updated');
       } else {
         await api.post('/admin/products', payload);
-        flash('Product added');
+        flash('Product listed on store');
       }
-      setProductForm({
-        ...EMPTY_PRODUCT,
-        category: categoryOptions[0] || '',
-      });
+      setProductForm({ ...EMPTY_PRODUCT, category: categoryOptions[0] || '' });
       setEditingId(null);
       await loadAll();
     } catch (err) {
@@ -121,15 +196,9 @@ export default function Admin() {
   }
 
   async function deleteProduct(id) {
-    if (!window.confirm('Delete this product?')) return;
+    if (!window.confirm('Remove this product from the store?')) return;
     await api.delete(`/admin/products/${id}`);
-    flash('Product deleted');
-    await loadAll();
-  }
-
-  async function updateOrderStatus(id, status) {
-    await api.patch(`/admin/orders/${id}/status`, { status });
-    flash(`Order marked ${status}`);
+    flash('Product removed');
     await loadAll();
   }
 
@@ -170,13 +239,15 @@ export default function Admin() {
                   <path fill="#2563eb" d="M32 4L10 12v16c0 14.5 9.4 28 22 32 12.6-4 22-17.5 22-32V12L32 4z" />
                   <path fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" d="M22 32l7 7 13-14" />
                 </svg>
-                Admin console
+                Seller console · Single store
               </div>
-              <h1 className="page-title" style={{ paddingTop: '0.6rem' }}>BharatBazaar control</h1>
-              <p style={{ color: 'var(--muted)', marginTop: 0 }}>Signed in as {user?.name} ({user?.email})</p>
+              <h1 className="page-title" style={{ paddingTop: '0.6rem' }}>BharatBazaar seller hub</h1>
+              <p style={{ color: 'var(--muted)', marginTop: 0 }}>
+                You are the only seller. Manage catalog, confirm payments, and update shipment tracking for customers.
+              </p>
             </div>
             <div className="admin-top-actions">
-              <Link to="/shop" className="btn btn-ghost">View store</Link>
+              <Link to="/shop" className="btn btn-ghost">View storefront</Link>
               <button
                 type="button"
                 className="btn btn-ghost"
@@ -193,6 +264,8 @@ export default function Admin() {
           {stats && (
             <div className="admin-stats">
               <div><strong>{stats.orders}</strong><span>Orders</span></div>
+              <div><strong>{stats.awaitingPayment || 0}</strong><span>Awaiting payment</span></div>
+              <div><strong>{stats.toShip || 0}</strong><span>Ready to ship</span></div>
               <div><strong>{stats.products}</strong><span>Products</span></div>
               <div><strong>{stats.categories}</strong><span>Categories</span></div>
               <div><strong>{formatINR(stats.revenue)}</strong><span>Paid revenue</span></div>
@@ -201,8 +274,8 @@ export default function Admin() {
 
           <div className="admin-tabs">
             {[
-              ['orders', 'Orders'],
-              ['products', 'Products'],
+              ['orders', 'Orders & shipping'],
+              ['products', 'Add products'],
               ['categories', 'Categories'],
             ].map(([key, label]) => (
               <button
@@ -220,53 +293,187 @@ export default function Admin() {
           {error && <div className="alert alert-error">{error}</div>}
 
           {tab === 'orders' && (
-            <div className="panel admin-panel">
-              <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>All orders</h3>
-              {orders.length === 0 ? (
-                <div className="empty">No orders yet.</div>
-              ) : (
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Order</th>
-                        <th>Customer</th>
-                        <th>Total</th>
-                        <th>Payment</th>
-                        <th>Status</th>
-                        <th>Placed</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {orders.map((o) => (
-                        <tr key={o.id}>
-                          <td>
-                            <strong>{o.order_number}</strong>
-                            <div className="muted">{o.shipping_courier}</div>
-                          </td>
-                          <td>
-                            {o.customer_name}
-                            <div className="muted">{o.customer_email}</div>
-                          </td>
-                          <td>{formatINR(o.total)}</td>
-                          <td>{o.payment_status}</td>
-                          <td>
-                            <select
-                              value={o.status}
-                              onChange={(e) => updateOrderStatus(o.id, e.target.value)}
-                            >
-                              {ORDER_STATUSES.map((s) => (
-                                <option key={s} value={s}>{s}</option>
-                              ))}
-                            </select>
-                          </td>
-                          <td>{new Date(o.created_at).toLocaleString('en-IN')}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+            <div className="admin-grid">
+              <div className="panel admin-panel">
+                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>All customer orders</h3>
+                {orders.length === 0 ? (
+                  <div className="empty">No orders yet.</div>
+                ) : (
+                  <div className="admin-order-list">
+                    {orders.map((o) => (
+                      <button
+                        type="button"
+                        key={o.id}
+                        className={`admin-order-card ${selectedOrderId === o.id ? 'active' : ''}`}
+                        onClick={() => setSelectedOrderId(o.id)}
+                      >
+                        <div className="admin-order-card-top">
+                          <strong>{o.order_number}</strong>
+                          <span className="status">{o.status}</span>
+                        </div>
+                        <div className="muted">{o.customer_name} · {formatINR(o.total)}</div>
+                        <div className="muted">
+                          Payment: {o.payment_status}
+                          {o.tracking_number ? ` · AWB ${o.tracking_number}` : ''}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="panel admin-panel">
+                {!selectedOrder ? (
+                  <div className="empty">Select an order to confirm payment or add shipping tracking.</div>
+                ) : (
+                  <>
+                    <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>
+                      Fulfill {selectedOrder.order_number}
+                    </h3>
+                    <p className="muted" style={{ marginTop: 0 }}>
+                      {selectedOrder.customer_name} · {selectedOrder.customer_email}
+                      {selectedOrder.customer_phone ? ` · ${selectedOrder.customer_phone}` : ''}
+                    </p>
+
+                    <div className="summary-row">
+                      <span>Total</span>
+                      <strong>{formatINR(selectedOrder.total)}</strong>
+                    </div>
+                    <div className="summary-row">
+                      <span>Payment</span>
+                      <span>{selectedOrder.payment_status}</span>
+                    </div>
+                    <div className="summary-row">
+                      <span>Sold by</span>
+                      <span>{selectedOrder.seller_name || 'BharatBazaar'}</span>
+                    </div>
+
+                    <div style={{ margin: '1rem 0' }}>
+                      {selectedOrder.payment_status !== 'paid' ? (
+                        <button
+                          type="button"
+                          className="btn btn-admin"
+                          disabled={busy}
+                          onClick={() => confirmPayment(selectedOrder.id)}
+                        >
+                          Confirm payment
+                        </button>
+                      ) : (
+                        <div className="alert alert-success" style={{ marginBottom: 0 }}>
+                          Payment confirmed
+                          {selectedOrder.payment_confirmed_at
+                            ? ` · ${new Date(selectedOrder.payment_confirmed_at).toLocaleString('en-IN')}`
+                            : ''}
+                          {selectedOrder.razorpay_payment_id
+                            ? ` · ${selectedOrder.razorpay_payment_id}`
+                            : ''}
+                        </div>
+                      )}
+                    </div>
+
+                    <h4 style={{ color: 'var(--forest)' }}>Ship & track</h4>
+                    <form className="form-grid" onSubmit={saveShipping}>
+                      <label>
+                        Tracking / AWB number
+                        <input
+                          value={shipForm.tracking_number}
+                          onChange={(e) => setShipForm({ ...shipForm, tracking_number: e.target.value })}
+                          placeholder="e.g. BB123456789IN"
+                        />
+                      </label>
+                      <label>
+                        Tracking URL (optional)
+                        <input
+                          value={shipForm.tracking_url}
+                          onChange={(e) => setShipForm({ ...shipForm, tracking_url: e.target.value })}
+                          placeholder="https://..."
+                        />
+                      </label>
+                      <div className="form-grid two">
+                        <label>
+                          Courier
+                          <input
+                            value={shipForm.shipping_courier}
+                            onChange={(e) => setShipForm({ ...shipForm, shipping_courier: e.target.value })}
+                            placeholder="Delhivery / BlueDart / India Post"
+                          />
+                        </label>
+                        <label>
+                          ETA (days)
+                          <input
+                            type="number"
+                            min="1"
+                            value={shipForm.shipping_eta_days}
+                            onChange={(e) => setShipForm({ ...shipForm, shipping_eta_days: e.target.value })}
+                          />
+                        </label>
+                      </div>
+                      <label>
+                        Status
+                        <select
+                          value={shipForm.status}
+                          onChange={(e) => setShipForm({ ...shipForm, status: e.target.value })}
+                        >
+                          {ORDER_STATUSES.map((s) => (
+                            <option key={s} value={s}>{s}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Shipping notes (visible to customer)
+                        <textarea
+                          rows={2}
+                          value={shipForm.shipping_notes}
+                          onChange={(e) => setShipForm({ ...shipForm, shipping_notes: e.target.value })}
+                          placeholder="Out for delivery / left with security..."
+                        />
+                      </label>
+                      <button className="btn btn-admin" type="submit" disabled={busy}>
+                        Save shipping details
+                      </button>
+                    </form>
+
+                    <div style={{ marginTop: '1.25rem' }}>
+                      <h4 style={{ color: 'var(--forest)', marginBottom: '0.5rem' }}>Customer tracking preview</h4>
+                      <ol className="track-timeline">
+                        {buildTimeline(selectedOrder).map((step) => (
+                          <li key={step.label} className={`${step.done ? 'done' : ''} ${step.bad ? 'bad' : ''}`}>
+                            <strong>{step.label}</strong>
+                            {step.detail && <div className="muted">{step.detail}</div>}
+                            {step.at && (
+                              <div className="muted">{new Date(step.at).toLocaleString('en-IN')}</div>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div style={{ marginTop: '1rem' }}>
+                      <label className="muted">Quick status</label>
+                      <select
+                        value={selectedOrder.status}
+                        onChange={(e) => updateOrderStatus(selectedOrder.id, e.target.value)}
+                      >
+                        {ORDER_STATUSES.map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {selectedOrder.items?.length > 0 && (
+                      <div style={{ marginTop: '1rem' }}>
+                        <h4 style={{ color: 'var(--forest)' }}>Items</h4>
+                        {selectedOrder.items.map((item) => (
+                          <div className="summary-row" key={item.id}>
+                            <span>{item.product_name} × {item.quantity}</span>
+                            <span>{formatINR(item.unit_price * item.quantity)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           )}
 
@@ -274,8 +481,11 @@ export default function Admin() {
             <div className="admin-grid">
               <form className="panel admin-panel form-grid" onSubmit={saveProduct}>
                 <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>
-                  {editingId ? 'Edit product' : 'Add product'}
+                  {editingId ? 'Edit product' : 'Add product to store'}
                 </h3>
+                <p className="muted" style={{ marginTop: 0 }}>
+                  Listed products are sold only by BharatBazaar (single seller).
+                </p>
                 <label>
                   Name
                   <input required value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} />
@@ -323,7 +533,7 @@ export default function Admin() {
                 </div>
                 <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                   <button className="btn btn-admin" type="submit" disabled={busy}>
-                    {editingId ? 'Update product' : 'Add product'}
+                    {editingId ? 'Update product' : 'Publish product'}
                   </button>
                   {editingId && (
                     <button
@@ -341,14 +551,14 @@ export default function Admin() {
               </form>
 
               <div className="panel admin-panel">
-                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Catalog ({products.length})</h3>
+                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Store catalog ({products.length})</h3>
                 <div className="admin-product-list">
                   {products.map((p) => (
                     <div className="admin-product-row" key={p.id}>
                       <img src={p.image_url} alt="" />
                       <div>
                         <strong>{p.name}</strong>
-                        <div className="muted">{p.category} · stock {p.stock}</div>
+                        <div className="muted">{p.category} · stock {p.stock} · Sold by BharatBazaar</div>
                         <div>{formatINR(p.price)}</div>
                       </div>
                       <div className="admin-row-actions">
@@ -380,7 +590,7 @@ export default function Admin() {
               <div className="panel admin-panel">
                 <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Categories</h3>
                 {categories.map((c) => (
-                  <div className="admin-product-row" key={c.id}>
+                  <div className="admin-product-row" key={c.id} style={{ gridTemplateColumns: '1fr auto' }}>
                     <div>
                       <strong>{c.name}</strong>
                       <div className="muted">{c.description || 'No description'} · {c.product_count} products</div>

@@ -11,15 +11,15 @@ export default function Home() {
             Bharat<em>Bazaar</em>
           </h1>
           <p className="hero-copy">
-            Curated Indian goods delivered to every pincode — pay securely with Razorpay,
-            see live shipping before you checkout.
+            India’s single-seller store — shop, pay with Razorpay, and track delivery
+            from one official seller account, just like Amazon Your Orders.
           </p>
           <div className="hero-actions">
             <Link to="/shop" className="btn btn-gold">
-              Shop the collection
+              Start shopping
             </Link>
             <Link to="/login" className="btn btn-ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)' }}>
-              Sign in
+              Sign in to your account
             </Link>
           </div>
         </div>
@@ -29,22 +29,28 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <div>
-              <h2>Why shop here</h2>
-              <p>Built for India — INR pricing, GST-ready totals, and courier estimates by pincode.</p>
+              <h2>Shop with confidence</h2>
+              <p>One seller. One catalog. Full order tracking for every customer account.</p>
             </div>
           </div>
           <div className="product-grid">
             <div>
-              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Razorpay checkout</h3>
-              <p style={{ color: 'var(--muted)' }}>UPI, cards, netbanking and wallets in one secure flow.</p>
+              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Sold by BharatBazaar</h3>
+              <p style={{ color: 'var(--muted)' }}>
+                No marketplace sellers — every item is fulfilled by the store admin.
+              </p>
             </div>
             <div>
-              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Pincode shipping</h3>
-              <p style={{ color: 'var(--muted)' }}>Live rate & ETA using India Post lookup plus zone-based courier pricing.</p>
+              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Your Account</h3>
+              <p style={{ color: 'var(--muted)' }}>
+                Standard customer access: profile, saved addresses, and Your Orders tracking.
+              </p>
             </div>
             <div>
-              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Made-in-India picks</h3>
-              <p style={{ color: 'var(--muted)' }}>Handloom, home, gourmet and everyday essentials from Indian makers.</p>
+              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Track every package</h3>
+              <p style={{ color: 'var(--muted)' }}>
+                After payment, the seller confirms, adds AWB details, and you follow status live.
+              </p>
             </div>
           </div>
         </div>

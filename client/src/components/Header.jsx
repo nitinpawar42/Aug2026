@@ -27,23 +27,39 @@ export default function Header() {
           </NavLink>
           {user?.role === 'admin' ? (
             <NavLink to="/admin" onClick={() => setOpen(false)}>
-              Admin
+              Seller hub
             </NavLink>
           ) : (
-            <NavLink to="/orders" onClick={() => setOpen(false)}>
-              Orders
-            </NavLink>
+            <>
+              <NavLink to="/orders" onClick={() => setOpen(false)}>
+                Returns & Orders
+              </NavLink>
+              {user && (
+                <NavLink to="/account" onClick={() => setOpen(false)}>
+                  Account
+                </NavLink>
+              )}
+            </>
           )}
           {user ? (
             <>
-              <span style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>Hi, {user.name.split(' ')[0]}</span>
-              <button className="nav-btn" type="button" onClick={() => { logout(); setOpen(false); }}>
-                Logout
+              <span style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
+                Hello, {user.name.split(' ')[0]}
+              </span>
+              <button
+                className="nav-btn"
+                type="button"
+                onClick={() => {
+                  logout();
+                  setOpen(false);
+                }}
+              >
+                Sign out
               </button>
             </>
           ) : (
             <NavLink to="/login" onClick={() => setOpen(false)}>
-              Login
+              Sign in
             </NavLink>
           )}
           <Link to="/cart" className="cart-link" onClick={() => setOpen(false)}>

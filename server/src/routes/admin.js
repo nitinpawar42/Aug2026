@@ -23,6 +23,25 @@ function uniqueSlug(base) {
   return slug;
 }
 
+function mapOrder(order) {
+  return {
+    ...order,
+    shipping_address: JSON.parse(order.shipping_address_json),
+    seller_name: order.seller_name || 'BharatBazaar',
+  };
+}
+
+function getAdminOrder(id) {
+  return db
+    .prepare(
+      `SELECT o.*, u.name AS customer_name, u.email AS customer_email, u.phone AS customer_phone
+       FROM orders o
+       JOIN users u ON u.id = o.user_id
+       WHERE o.id = ?`
+    )
+    .get(id);
+}
+
 router.get('/stats', adminRequired, (_req, res) => {
   const products = db.prepare('SELECT COUNT(*) AS c FROM products').get().c;
   const orders = db.prepare('SELECT COUNT(*) AS c FROM orders').get().c;
@@ -31,7 +50,16 @@ router.get('/stats', adminRequired, (_req, res) => {
     .prepare(`SELECT COALESCE(SUM(total), 0) AS s FROM orders WHERE payment_status = 'paid'`)
     .get().s;
   const categories = db.prepare('SELECT COUNT(*) AS c FROM categories').get().c;
-  res.json({ products, orders, customers, revenue, categories });
+  const awaitingPayment = db
+    .prepare(`SELECT COUNT(*) AS c FROM orders WHERE payment_status = 'pending'`)
+    .get().c;
+  const toShip = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM orders
+       WHERE payment_status = 'paid' AND status IN ('confirmed', 'packed')`
+    )
+    .get().c;
+  res.json({ products, orders, customers, revenue, categories, awaitingPayment, toShip });
 });
 
 router.get('/orders', adminRequired, (_req, res) => {
@@ -43,43 +71,127 @@ router.get('/orders', adminRequired, (_req, res) => {
        ORDER BY o.id DESC`
     )
     .all()
-    .map((o) => ({
-      ...o,
-      shipping_address: JSON.parse(o.shipping_address_json),
-    }));
+    .map(mapOrder);
   res.json({ orders });
 });
 
 router.get('/orders/:id', adminRequired, (req, res) => {
-  const order = db
-    .prepare(
-      `SELECT o.*, u.name AS customer_name, u.email AS customer_email
-       FROM orders o
-       JOIN users u ON u.id = o.user_id
-       WHERE o.id = ?`
-    )
-    .get(Number(req.params.id));
+  const order = getAdminOrder(Number(req.params.id));
   if (!order) return res.status(404).json({ error: 'Order not found' });
   const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-  res.json({
-    order: {
-      ...order,
-      shipping_address: JSON.parse(order.shipping_address_json),
-      items,
-    },
-  });
+  res.json({ order: { ...mapOrder(order), items } });
 });
 
 router.patch('/orders/:id/status', adminRequired, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Order not found' });
+
   const { status } = req.body || {};
   const allowed = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
   if (!allowed.includes(status)) {
     return res.status(400).json({ error: `Status must be one of: ${allowed.join(', ')}` });
   }
-  const result = db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, Number(req.params.id));
-  if (result.changes === 0) return res.status(404).json({ error: 'Order not found' });
-  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(Number(req.params.id));
-  res.json({ order: { ...order, shipping_address: JSON.parse(order.shipping_address_json) } });
+
+  const now = new Date().toISOString();
+  const extras = {};
+  if (status === 'packed' && !existing.packed_at) extras.packed_at = now;
+  if (status === 'shipped' && !existing.shipped_at) extras.shipped_at = now;
+  if (status === 'delivered' && !existing.delivered_at) extras.delivered_at = now;
+
+  db.prepare(
+    `UPDATE orders SET
+      status = ?,
+      packed_at = COALESCE(?, packed_at),
+      shipped_at = COALESCE(?, shipped_at),
+      delivered_at = COALESCE(?, delivered_at)
+     WHERE id = ?`
+  ).run(status, extras.packed_at || null, extras.shipped_at || null, extras.delivered_at || null, id);
+
+  res.json({ order: mapOrder(getAdminOrder(id)) });
+});
+
+/** Seller confirms payment after Razorpay / offline reconciliation */
+router.post('/orders/:id/confirm-payment', adminRequired, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Order not found' });
+
+  const now = new Date().toISOString();
+  const paymentId = req.body?.razorpay_payment_id || existing.razorpay_payment_id || `pay_admin_${Date.now()}`;
+  const nextStatus = existing.status === 'pending' ? 'confirmed' : existing.status;
+
+  db.prepare(
+    `UPDATE orders SET
+      payment_status = 'paid',
+      payment_confirmed_at = ?,
+      razorpay_payment_id = ?,
+      status = ?,
+      payment_method = COALESCE(?, payment_method)
+     WHERE id = ?`
+  ).run(now, paymentId, nextStatus, req.body?.payment_method || null, id);
+
+  res.json({ order: mapOrder(getAdminOrder(id)), message: 'Payment confirmed' });
+});
+
+/** Seller adds / updates shipment tracking (Amazon-style single seller fulfillment) */
+router.put('/orders/:id/shipping', adminRequired, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Order not found' });
+
+  const {
+    tracking_number,
+    tracking_url,
+    shipping_courier,
+    shipping_eta_days,
+    shipping_notes,
+    status,
+  } = req.body || {};
+
+  const now = new Date().toISOString();
+  let nextStatus = status || existing.status;
+  if (tracking_number && !['shipped', 'delivered', 'cancelled'].includes(nextStatus)) {
+    nextStatus = 'shipped';
+  }
+
+  const shippedAt =
+    nextStatus === 'shipped' && !existing.shipped_at ? now : existing.shipped_at;
+  const deliveredAt =
+    nextStatus === 'delivered' && !existing.delivered_at ? now : existing.delivered_at;
+  const packedAt =
+    (nextStatus === 'packed' || nextStatus === 'shipped' || nextStatus === 'delivered') &&
+    !existing.packed_at
+      ? now
+      : existing.packed_at;
+
+  db.prepare(
+    `UPDATE orders SET
+      tracking_number = ?,
+      tracking_url = ?,
+      shipping_courier = ?,
+      shipping_eta_days = ?,
+      shipping_notes = ?,
+      status = ?,
+      packed_at = ?,
+      shipped_at = ?,
+      delivered_at = ?,
+      seller_name = 'BharatBazaar'
+     WHERE id = ?`
+  ).run(
+    tracking_number != null ? String(tracking_number).trim() : existing.tracking_number,
+    tracking_url != null ? String(tracking_url).trim() : existing.tracking_url,
+    shipping_courier != null ? String(shipping_courier).trim() : existing.shipping_courier,
+    shipping_eta_days != null ? Number(shipping_eta_days) : existing.shipping_eta_days,
+    shipping_notes != null ? String(shipping_notes).trim() : existing.shipping_notes,
+    nextStatus,
+    packedAt,
+    shippedAt,
+    deliveredAt,
+    id
+  );
+
+  res.json({ order: mapOrder(getAdminOrder(id)), message: 'Shipping details saved' });
 });
 
 router.get('/products', adminRequired, (_req, res) => {
