@@ -28,4 +28,13 @@ function optionalAuth(req, _res, next) {
   next();
 }
 
-module.exports = { authRequired, optionalAuth };
+function adminRequired(req, res, next) {
+  authRequired(req, res, () => {
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    next();
+  });
+}
+
+module.exports = { authRequired, optionalAuth, adminRequired };

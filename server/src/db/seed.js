@@ -164,13 +164,44 @@ function seed() {
     console.log(`Products already seeded (${count})`);
   }
 
-  const userCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
-  if (userCount === 0) {
+  const demo = db.prepare('SELECT id FROM users WHERE email = ?').get('demo@bharatbazaar.in');
+  if (!demo) {
     const hash = bcrypt.hashSync('demo1234', 10);
     db.prepare(
-      `INSERT INTO users (name, email, password_hash, phone) VALUES (?, ?, ?, ?)`
+      `INSERT INTO users (name, email, password_hash, phone, role) VALUES (?, ?, ?, ?, 'customer')`
     ).run('Demo Shopper', 'demo@bharatbazaar.in', hash, '9876543210');
     console.log('Seeded demo user: demo@bharatbazaar.in / demo1234');
+  }
+
+  const admin = db.prepare('SELECT id FROM users WHERE email = ?').get('admin@bharatbazaar.in');
+  if (!admin) {
+    const hash = bcrypt.hashSync('admin1234', 10);
+    db.prepare(
+      `INSERT INTO users (name, email, password_hash, phone, role) VALUES (?, ?, ?, ?, 'admin')`
+    ).run('Store Admin', 'admin@bharatbazaar.in', hash, '9999999999');
+    console.log('Seeded admin user: admin@bharatbazaar.in / admin1234');
+  } else {
+    db.prepare(`UPDATE users SET role = 'admin' WHERE email = ?`).run('admin@bharatbazaar.in');
+  }
+
+  const catCount = db.prepare('SELECT COUNT(*) AS c FROM categories').get().c;
+  if (catCount === 0) {
+    const cats = [
+      ['Fashion', 'Apparel and accessories'],
+      ['Gourmet', 'Food and beverages'],
+      ['Home', 'Home and living'],
+      ['Electronics', 'Gadgets and devices'],
+      ['Lifestyle', 'Wellness and lifestyle'],
+    ];
+    const insertCat = db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)');
+    for (const [name, description] of cats) insertCat.run(name, description);
+
+    // Sync any product categories not yet listed
+    const productCats = db.prepare('SELECT DISTINCT category FROM products').all();
+    for (const row of productCats) {
+      insertCat.run(row.category, '');
+    }
+    console.log('Seeded categories');
   }
 }
 

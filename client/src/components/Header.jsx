@@ -25,9 +25,15 @@ export default function Header() {
           <NavLink to="/shop" onClick={() => setOpen(false)}>
             Shop
           </NavLink>
-          <NavLink to="/orders" onClick={() => setOpen(false)}>
-            Orders
-          </NavLink>
+          {user?.role === 'admin' ? (
+            <NavLink to="/admin" onClick={() => setOpen(false)}>
+              Admin
+            </NavLink>
+          ) : (
+            <NavLink to="/orders" onClick={() => setOpen(false)}>
+              Orders
+            </NavLink>
+          )}
           {user ? (
             <>
               <span style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>Hi, {user.name.split(' ')[0]}</span>
