@@ -11,5 +11,8 @@
       "command": "npm run dev:client"
     }
   ],
-  "ports": [5000, 5173]
+  "ports": [
+    { "name": "api", "port": 5000 },
+    { "name": "client", "port": 5173 }
+  ]
 }
