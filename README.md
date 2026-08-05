@@ -37,7 +37,12 @@ npm run dev:client
 Open http://localhost:5173
 
 **Demo login:** `demo@bharatbazaar.in` / `demo1234`  
-**Admin login:** `admin@bharatbazaar.in` / `admin1234` — a blinking blue shield appears on the login page when admin details are entered, then opens the admin console to manage orders, products, and categories.
+**Admin (sole seller):** `admin@bharatbazaar.in` / `admin1234`
+
+### Single-seller Amazon-style model
+- **One seller only** — BharatBazaar admin owns the catalog (no multi-seller marketplace)
+- Admin can **add products / categories**, **confirm payments**, and **add shipping AWB + tracking**
+- Customers get a **standard account** (profile, addresses, Your Orders with live tracking timeline)
 
 ## Razorpay setup
 
