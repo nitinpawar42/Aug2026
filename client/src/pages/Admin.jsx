@@ -53,6 +53,8 @@ export default function Admin() {
   const [mediaItems, setMediaItems] = useState([]);
   const [urlDraft, setUrlDraft] = useState({ type: 'image', url: '' });
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [csvImporting, setCsvImporting] = useState(false);
+  const [csvResult, setCsvResult] = useState(null);
   const [categoryForm, setCategoryForm] = useState({ name: '', description: '' });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -311,6 +313,39 @@ export default function Admin() {
     await api.delete(`/admin/products/${id}`);
     flash('Product removed');
     await loadAll();
+  }
+
+  async function downloadCsvTemplate() {
+    try {
+      const res = await api.get('/admin/products/csv-template', { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'swastik-products-template.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Could not download template');
+    }
+  }
+
+  async function importCsvFile(file) {
+    if (!file) return;
+    setCsvImporting(true);
+    setCsvResult(null);
+    setError('');
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const { data } = await api.post('/admin/products/import-csv', body);
+      setCsvResult(data);
+      flash(data.message || `Imported ${data.createdCount} products`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.error || 'CSV import failed');
+    } finally {
+      setCsvImporting(false);
+    }
   }
 
   async function saveCategory(e) {
@@ -604,6 +639,48 @@ export default function Admin() {
 
           {tab === 'products' && (
             <div className="admin-grid">
+              <div className="admin-product-forms">
+                <div className="panel admin-panel form-grid">
+                  <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Bulk upload via CSV</h3>
+                  <p className="muted" style={{ marginTop: 0 }}>
+                    Import many products at once. Include at least one image URL per row and set
+                    <code> primary_image_url</code>. Separate multiple URLs with <code>|</code>.
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-ghost" onClick={downloadCsvTemplate}>
+                      Download CSV template
+                    </button>
+                    <label className="btn btn-admin" style={{ cursor: csvImporting ? 'wait' : 'pointer' }}>
+                      {csvImporting ? 'Importing…' : 'Upload CSV file'}
+                      <input
+                        type="file"
+                        accept=".csv,text/csv"
+                        hidden
+                        disabled={csvImporting}
+                        onChange={(e) => {
+                          importCsvFile(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {csvResult && (
+                    <div className={`alert ${csvResult.errorCount ? 'alert-info' : 'alert-success'}`} style={{ marginBottom: 0 }}>
+                      Created {csvResult.createdCount} product(s)
+                      {csvResult.errorCount ? ` · ${csvResult.errorCount} row error(s)` : ''}
+                      {csvResult.errors?.length > 0 && (
+                        <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.1rem' }}>
+                          {csvResult.errors.slice(0, 8).map((err) => (
+                            <li key={`${err.row}-${err.error}`}>
+                              Row {err.row}{err.name ? ` (${err.name})` : ''}: {err.error}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+
               <form className="panel admin-panel form-grid" onSubmit={saveProduct}>
                 <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>
                   {editingId ? 'Edit product' : 'Add product to store'}
@@ -768,6 +845,7 @@ export default function Admin() {
                   )}
                 </div>
               </form>
+              </div>
 
               <div className="panel admin-panel">
                 <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Store catalog ({products.length})</h3>

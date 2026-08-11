@@ -866,6 +866,12 @@ h3,
   gap: 1.2rem;
 }
 
+.admin-product-forms {
+  display: grid;
+  gap: 1.2rem;
+  align-content: start;
+}
+
 .admin-product-list,
 .admin-order-list {
   display: grid;

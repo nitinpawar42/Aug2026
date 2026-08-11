@@ -1,4 +1,5 @@
 const express = require('express');
+const multer = require('multer');
 const db = require('../db/database');
 const { adminRequired } = require('../middleware/auth');
 const { registerUploadRoutes } = require('./upload');
@@ -8,28 +9,29 @@ const {
   normalizeMediaList,
   replaceProductMedia,
 } = require('../services/productMedia');
+const {
+  importProductsFromCsv,
+  createProductRecord,
+  CSV_TEMPLATE,
+} = require('../services/csvImport');
 
 const router = express.Router();
 registerUploadRoutes(router);
 
-function slugify(text) {
-  return String(text)
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
-    .slice(0, 80);
-}
-
-function uniqueSlug(base) {
-  let slug = slugify(base) || `product-${Date.now()}`;
-  let n = 0;
-  while (db.prepare('SELECT id FROM products WHERE slug = ?').get(slug)) {
-    n += 1;
-    slug = `${slugify(base)}-${n}`;
-  }
-  return slug;
-}
+const csvUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const name = String(file.originalname || '').toLowerCase();
+    const ok =
+      name.endsWith('.csv') ||
+      file.mimetype.includes('csv') ||
+      file.mimetype === 'text/plain' ||
+      file.mimetype === 'application/vnd.ms-excel';
+    if (!ok) return cb(new Error('Please upload a .csv file'));
+    cb(null, true);
+  },
+});
 
 function mapOrder(order) {
   return {
@@ -207,6 +209,34 @@ router.get('/products', adminRequired, (_req, res) => {
   res.json({ products });
 });
 
+router.get('/products/csv-template', adminRequired, (_req, res) => {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="swastik-products-template.csv"');
+  res.send(CSV_TEMPLATE);
+});
+
+router.post('/products/import-csv', adminRequired, (req, res) => {
+  csvUpload.single('file')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'CSV upload failed' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: 'Choose a CSV file to import' });
+    }
+
+    try {
+      const text = req.file.buffer.toString('utf8');
+      const result = importProductsFromCsv(text);
+      res.status(201).json({
+        message: `Imported ${result.createdCount} product(s), ${result.errorCount} row error(s)`,
+        ...result,
+      });
+    } catch (e) {
+      res.status(400).json({ error: e.message || 'Could not import CSV' });
+    }
+  });
+});
+
 router.post('/products', adminRequired, (req, res) => {
   const {
     name,
@@ -223,50 +253,30 @@ router.post('/products', adminRequired, (req, res) => {
     slug,
   } = req.body || {};
 
-  if (!name || !description || price == null || !category) {
-    return res.status(400).json({ error: 'Name, description, price and category are required' });
+  let mediaList = media;
+  if (!Array.isArray(mediaList) || mediaList.length === 0) {
+    mediaList = [];
+    if (image_url) mediaList.push({ type: 'image', url: image_url, is_primary: true });
+    if (video_url) mediaList.push({ type: 'video', url: video_url, is_primary: false });
   }
 
-  const normalized = normalizeMediaList(media, image_url, video_url);
-  if (normalized.error) {
-    return res.status(400).json({ error: normalized.error });
-  }
-
-  const finalSlug = slug ? uniqueSlug(slug) : uniqueSlug(name);
-  const finalMrp = Number(mrp) || Number(price);
-  const primary = normalized.media.find((m) => m.type === 'image' && m.is_primary);
-  const firstVideo = normalized.media.find((m) => m.type === 'video');
-
-  const tx = db.transaction(() => {
-    const result = db
-      .prepare(
-        `INSERT INTO products
-          (name, slug, description, price, mrp, category, image_url, video_url, weight_grams, stock, rating)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
-        name.trim(),
-        finalSlug,
-        description.trim(),
-        Number(price),
-        finalMrp,
-        category.trim(),
-        primary?.url || '',
-        firstVideo?.url || null,
-        Number(weight_grams) || 500,
-        Number(stock) || 0,
-        Number(rating) || 4.5
-      );
-
-    const productId = result.lastInsertRowid;
-    replaceProductMedia(productId, normalized.media);
-    db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)').run(category.trim(), '');
-    return productId;
+  const result = createProductRecord({
+    name,
+    description,
+    price,
+    mrp,
+    category,
+    media: mediaList,
+    weight_grams,
+    stock,
+    rating,
+    slug,
   });
 
-  const productId = tx();
-  const product = attachMedia(db.prepare('SELECT * FROM products WHERE id = ?').get(productId));
-  res.status(201).json({ product });
+  if (result.error) {
+    return res.status(400).json({ error: result.error });
+  }
+  res.status(201).json({ product: result.product });
 });
 
 router.put('/products/:id', adminRequired, (req, res) => {
