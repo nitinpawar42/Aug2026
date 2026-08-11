@@ -8,6 +8,7 @@ export default function ProductDetail() {
   const { slug } = useParams();
   const { addItem } = useCart();
   const [product, setProduct] = useState(null);
+  const [activeMedia, setActiveMedia] = useState(null);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState('');
@@ -16,7 +17,12 @@ export default function ProductDetail() {
     setError('');
     api
       .get(`/products/${slug}`)
-      .then((res) => setProduct(res.data.product))
+      .then((res) => {
+        const p = res.data.product;
+        setProduct(p);
+        const primary = p.images?.find((m) => m.is_primary) || p.images?.[0];
+        setActiveMedia(primary || p.videos?.[0] || null);
+      })
       .catch(() => setError('Product not found'));
   }, [slug]);
 
@@ -39,19 +45,40 @@ export default function ProductDetail() {
     setTimeout(() => setAdded(false), 1800);
   }
 
+  const gallery = [...(product.images || []), ...(product.videos || [])];
+
   return (
     <div className="container product-detail">
       <div className="detail-media">
-        {product.image_url ? (
-          <img src={product.image_url} alt={product.name} />
+        {activeMedia?.type === 'video' ? (
+          <video className="product-video" controls src={activeMedia.url} poster={product.image_url || undefined} />
+        ) : activeMedia?.url || product.image_url ? (
+          <img src={activeMedia?.url || product.image_url} alt={product.name} />
         ) : (
           <div className="media-fallback detail-fallback">
             <span>{product.name}</span>
           </div>
         )}
-        {product.video_url ? (
-          <video className="product-video" controls src={product.video_url} poster={product.image_url || undefined} />
-        ) : null}
+
+        {gallery.length > 1 && (
+          <div className="media-thumbs">
+            {gallery.map((item) => (
+              <button
+                key={`${item.type}-${item.id || item.url}`}
+                type="button"
+                className={`media-thumb ${activeMedia?.url === item.url ? 'active' : ''}`}
+                onClick={() => setActiveMedia(item)}
+              >
+                {item.type === 'video' ? (
+                  <span className="thumb-video-label">Video</span>
+                ) : (
+                  <img src={item.url} alt="" />
+                )}
+                {item.is_primary ? <span className="thumb-primary">Primary</span> : null}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="detail-copy">
         <div className="category" style={{ color: 'var(--brass)', fontWeight: 600 }}>{product.category}</div>
@@ -68,6 +95,8 @@ export default function ProductDetail() {
         </div>
         <p style={{ fontSize: '0.9rem' }}>
           Weight {product.weight_grams}g · {product.stock} in stock
+          {product.images?.length ? ` · ${product.images.length} photos` : ''}
+          {product.videos?.length ? ` · ${product.videos.length} videos` : ''}
         </p>
 
         <div className="qty-row">

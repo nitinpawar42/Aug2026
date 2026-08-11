@@ -11,12 +11,14 @@ const EMPTY_PRODUCT = {
   price: '',
   mrp: '',
   category: '',
-  image_url: '',
-  video_url: '',
   weight_grams: 500,
   stock: 50,
   rating: 4.5,
 };
+
+function mediaKey() {
+  return `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
 
 const ORDER_STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
 
@@ -48,8 +50,8 @@ export default function Admin() {
   const [categories, setCategories] = useState([]);
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
   const [editingId, setEditingId] = useState(null);
-  const [imageFile, setImageFile] = useState(null);
-  const [videoFile, setVideoFile] = useState(null);
+  const [mediaItems, setMediaItems] = useState([]);
+  const [urlDraft, setUrlDraft] = useState({ type: 'image', url: '' });
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [categoryForm, setCategoryForm] = useState({ name: '', description: '' });
   const [message, setMessage] = useState('');
@@ -152,20 +154,76 @@ export default function Admin() {
     else await loadAll();
   }
 
-  async function uploadSelectedMedia() {
-    if (!imageFile && !videoFile) return {};
+  async function uploadFiles(files, type) {
+    const list = Array.from(files || []);
+    if (!list.length) return;
     const body = new FormData();
-    if (imageFile) body.append('image', imageFile);
-    if (videoFile) body.append('video', videoFile);
+    list.forEach((file) => {
+      body.append(type === 'image' ? 'images' : 'videos', file);
+    });
     setUploadingMedia(true);
     try {
-      const { data } = await api.post('/admin/upload', body, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+      const { data } = await api.post('/admin/upload', body);
+      const incoming = (data.media || []).map((item, index) => ({
+        key: mediaKey(),
+        type: item.type,
+        url: item.url,
+        is_primary: false,
+        sort_order: mediaItems.length + index,
+        preview: item.url,
+      }));
+      setMediaItems((prev) => {
+        const next = [...prev, ...incoming];
+        if (!next.some((m) => m.type === 'image' && m.is_primary)) {
+          const firstImage = next.find((m) => m.type === 'image');
+          if (firstImage) firstImage.is_primary = true;
+        }
+        return next.map((m, i) => ({ ...m, sort_order: i }));
       });
-      return data;
+      flash(`${incoming.length} file(s) uploaded`);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Upload failed');
     } finally {
       setUploadingMedia(false);
     }
+  }
+
+  function addMediaUrl(e) {
+    e.preventDefault();
+    const url = urlDraft.url.trim();
+    if (!url) return;
+    setMediaItems((prev) => {
+      const item = {
+        key: mediaKey(),
+        type: urlDraft.type,
+        url,
+        is_primary: urlDraft.type === 'image' && !prev.some((m) => m.type === 'image' && m.is_primary),
+        sort_order: prev.length,
+        preview: url,
+      };
+      return [...prev, item];
+    });
+    setUrlDraft({ type: 'image', url: '' });
+  }
+
+  function setPrimaryImage(key) {
+    setMediaItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        is_primary: item.type === 'image' ? item.key === key : false,
+      }))
+    );
+  }
+
+  function removeMedia(key) {
+    setMediaItems((prev) => {
+      const next = prev.filter((item) => item.key !== key);
+      if (!next.some((m) => m.type === 'image' && m.is_primary)) {
+        const firstImage = next.find((m) => m.type === 'image');
+        if (firstImage) firstImage.is_primary = true;
+      }
+      return next.map((m, i) => ({ ...m, sort_order: i }));
+    });
   }
 
   async function saveProduct(e) {
@@ -173,7 +231,18 @@ export default function Admin() {
     setBusy(true);
     setError('');
     try {
-      const uploaded = await uploadSelectedMedia();
+      const images = mediaItems.filter((m) => m.type === 'image');
+      if (images.length === 0) {
+        setError('Add at least one image and mark one as primary');
+        setBusy(false);
+        return;
+      }
+      if (!images.some((m) => m.is_primary)) {
+        setError('Select one primary image');
+        setBusy(false);
+        return;
+      }
+
       const payload = {
         ...productForm,
         price: Number(productForm.price),
@@ -181,8 +250,12 @@ export default function Admin() {
         weight_grams: Number(productForm.weight_grams),
         stock: Number(productForm.stock),
         rating: Number(productForm.rating),
-        image_url: uploaded.image_url || productForm.image_url || '',
-        video_url: uploaded.video_url || productForm.video_url || '',
+        media: mediaItems.map((m, index) => ({
+          type: m.type,
+          url: m.url,
+          is_primary: Boolean(m.is_primary),
+          sort_order: index,
+        })),
       };
       if (editingId) {
         await api.put(`/admin/products/${editingId}`, payload);
@@ -192,8 +265,7 @@ export default function Admin() {
         flash('Product listed on store');
       }
       setProductForm({ ...EMPTY_PRODUCT, category: categoryOptions[0] || '' });
-      setImageFile(null);
-      setVideoFile(null);
+      setMediaItems([]);
       setEditingId(null);
       await loadAll();
     } catch (err) {
@@ -211,14 +283,25 @@ export default function Admin() {
       price: p.price,
       mrp: p.mrp,
       category: p.category,
-      image_url: p.image_url || '',
-      video_url: p.video_url || '',
       weight_grams: p.weight_grams,
       stock: p.stock,
       rating: p.rating,
     });
-    setImageFile(null);
-    setVideoFile(null);
+    const existingMedia = (p.media && p.media.length
+      ? p.media
+      : [
+          p.image_url ? { type: 'image', url: p.image_url, is_primary: 1 } : null,
+          p.video_url ? { type: 'video', url: p.video_url, is_primary: 0 } : null,
+        ].filter(Boolean)
+    ).map((m, index) => ({
+      key: mediaKey() + index,
+      type: m.type,
+      url: m.url,
+      is_primary: Boolean(m.is_primary),
+      sort_order: index,
+      preview: m.url,
+    }));
+    setMediaItems(existingMedia);
     setTab('products');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -547,59 +630,93 @@ export default function Admin() {
                 </label>
 
                 <div className="media-upload-box">
-                  <strong>Product media</strong>
+                  <strong>Product media (multiple)</strong>
                   <p className="muted" style={{ margin: '0.35rem 0 0.75rem' }}>
-                    Upload from your device, or paste an optional URL. Both are optional.
+                    Upload several images/videos from your device, or add URLs. <b>One image must be primary</b>.
                   </p>
-                  <label>
-                    Upload image from device
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                    />
-                  </label>
-                  {imageFile && <div className="muted">Selected image: {imageFile.name}</div>}
-                  <label>
-                    Image URL (optional)
-                    <input
-                      value={productForm.image_url}
-                      onChange={(e) => setProductForm({ ...productForm, image_url: e.target.value })}
-                      placeholder="https://... or leave blank if uploading"
-                    />
-                  </label>
-                  {(productForm.image_url || imageFile) && (
-                    <div className="media-preview">
-                      <img
-                        src={imageFile ? URL.createObjectURL(imageFile) : productForm.image_url}
-                        alt="Preview"
-                      />
-                    </div>
-                  )}
 
-                  <label>
-                    Upload video from device
-                    <input
-                      type="file"
-                      accept="video/*"
-                      onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
-                    />
-                  </label>
-                  {videoFile && <div className="muted">Selected video: {videoFile.name}</div>}
-                  <label>
-                    Video URL (optional)
-                    <input
-                      value={productForm.video_url}
-                      onChange={(e) => setProductForm({ ...productForm, video_url: e.target.value })}
-                      placeholder="https://... or leave blank if uploading"
-                    />
-                  </label>
-                  {(productForm.video_url || videoFile) && (
-                    <div className="media-preview">
-                      <video
-                        controls
-                        src={videoFile ? URL.createObjectURL(videoFile) : productForm.video_url}
+                  <div className="form-grid two">
+                    <label>
+                      Upload images
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => {
+                          uploadFiles(e.target.files, 'image');
+                          e.target.value = '';
+                        }}
                       />
+                    </label>
+                    <label>
+                      Upload videos
+                      <input
+                        type="file"
+                        accept="video/*"
+                        multiple
+                        onChange={(e) => {
+                          uploadFiles(e.target.files, 'video');
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="form-grid two" style={{ alignItems: 'end' }}>
+                    <label>
+                      Media type
+                      <select
+                        value={urlDraft.type}
+                        onChange={(e) => setUrlDraft({ ...urlDraft, type: e.target.value })}
+                      >
+                        <option value="image">Image URL</option>
+                        <option value="video">Video URL</option>
+                      </select>
+                    </label>
+                    <label>
+                      Optional URL
+                      <input
+                        value={urlDraft.url}
+                        onChange={(e) => setUrlDraft({ ...urlDraft, url: e.target.value })}
+                        placeholder="https://..."
+                      />
+                    </label>
+                  </div>
+                  <button type="button" className="btn btn-ghost" onClick={addMediaUrl}>
+                    Add URL to gallery
+                  </button>
+
+                  {mediaItems.length === 0 ? (
+                    <div className="alert alert-info" style={{ marginBottom: 0 }}>
+                      No media yet — add at least one image and mark it as primary.
+                    </div>
+                  ) : (
+                    <div className="media-gallery-grid">
+                      {mediaItems.map((item) => (
+                        <div
+                          key={item.key}
+                          className={`media-gallery-card ${item.is_primary ? 'is-primary' : ''}`}
+                        >
+                          {item.type === 'image' ? (
+                            <img src={item.preview || item.url} alt="" />
+                          ) : (
+                            <video src={item.preview || item.url} muted />
+                          )}
+                          <div className="media-gallery-meta">
+                            <span className="status">{item.type}{item.is_primary ? ' · primary' : ''}</span>
+                            <div className="admin-row-actions" style={{ flexDirection: 'row' }}>
+                              {item.type === 'image' && !item.is_primary && (
+                                <button type="button" className="btn btn-ghost" onClick={() => setPrimaryImage(item.key)}>
+                                  Set primary
+                                </button>
+                              )}
+                              <button type="button" className="btn btn-ghost" onClick={() => removeMedia(item.key)}>
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -628,8 +745,7 @@ export default function Admin() {
                       className="btn btn-ghost"
                       onClick={() => {
                         setEditingId(null);
-                        setImageFile(null);
-                        setVideoFile(null);
+                        setMediaItems([]);
                         setProductForm({ ...EMPTY_PRODUCT, category: categoryOptions[0] || '' });
                       }}
                     >
@@ -653,7 +769,8 @@ export default function Admin() {
                         <strong>{p.name}</strong>
                         <div className="muted">
                           {p.category} · stock {p.stock}
-                          {p.video_url ? ' · has video' : ''}
+                          {p.images?.length ? ` · ${p.images.length} image(s)` : ''}
+                          {p.videos?.length ? ` · ${p.videos.length} video(s)` : ''}
                         </div>
                         <div>{formatINR(p.price)}</div>
                       </div>

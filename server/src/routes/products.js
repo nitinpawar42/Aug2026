@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../db/database');
+const { attachMedia, attachMediaMany } = require('../services/productMedia');
 
 const router = express.Router();
 
@@ -23,7 +24,7 @@ router.get('/', (req, res) => {
   else if (sort === 'rating') sql += ' ORDER BY rating DESC';
   else sql += ' ORDER BY id DESC';
 
-  const products = db.prepare(sql).all(...params);
+  const products = attachMediaMany(db.prepare(sql).all(...params));
   res.json({ products });
 });
 
@@ -39,7 +40,7 @@ router.get('/:idOrSlug', (req, res) => {
     : db.prepare('SELECT * FROM products WHERE slug = ?').get(key);
 
   if (!product) return res.status(404).json({ error: 'Product not found' });
-  res.json({ product });
+  res.json({ product: attachMedia(product) });
 });
 
 module.exports = router;

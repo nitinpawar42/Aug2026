@@ -90,6 +90,17 @@ db.exec(`
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id)
   );
+
+  CREATE TABLE IF NOT EXISTS product_media (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    type TEXT NOT NULL CHECK(type IN ('image', 'video')),
+    url TEXT NOT NULL,
+    is_primary INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+  );
 `);
 
 function ensureColumn(table, column, definition) {
@@ -113,5 +124,30 @@ ensureColumn('orders', 'packed_at', 'TEXT');
 ensureColumn('orders', 'payment_confirmed_at', 'TEXT');
 ensureColumn('orders', 'payment_method', `TEXT DEFAULT 'razorpay'`);
 ensureColumn('orders', 'seller_name', `TEXT DEFAULT 'Swastik Handicrafts'`);
+
+/** Migrate legacy single image/video columns into product_media once */
+function migrateLegacyMedia() {
+  const products = db.prepare('SELECT id, image_url, video_url FROM products').all();
+  const countFor = db.prepare('SELECT COUNT(*) AS c FROM product_media WHERE product_id = ?');
+  const insert = db.prepare(
+    `INSERT INTO product_media (product_id, type, url, is_primary, sort_order) VALUES (?, ?, ?, ?, ?)`
+  );
+
+  const tx = db.transaction(() => {
+    for (const p of products) {
+      if (countFor.get(p.id).c > 0) continue;
+      let order = 0;
+      if (p.image_url) {
+        insert.run(p.id, 'image', p.image_url, 1, order++);
+      }
+      if (p.video_url) {
+        insert.run(p.id, 'video', p.video_url, 0, order++);
+      }
+    }
+  });
+  tx();
+}
+
+migrateLegacyMedia();
 
 module.exports = db;

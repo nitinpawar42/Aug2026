@@ -2,6 +2,12 @@ const express = require('express');
 const db = require('../db/database');
 const { adminRequired } = require('../middleware/auth');
 const { registerUploadRoutes } = require('./upload');
+const {
+  attachMedia,
+  attachMediaMany,
+  normalizeMediaList,
+  replaceProductMedia,
+} = require('../services/productMedia');
 
 const router = express.Router();
 registerUploadRoutes(router);
@@ -197,7 +203,7 @@ router.put('/orders/:id/shipping', adminRequired, (req, res) => {
 });
 
 router.get('/products', adminRequired, (_req, res) => {
-  const products = db.prepare('SELECT * FROM products ORDER BY id DESC').all();
+  const products = attachMediaMany(db.prepare('SELECT * FROM products ORDER BY id DESC').all());
   res.json({ products });
 });
 
@@ -210,6 +216,7 @@ router.post('/products', adminRequired, (req, res) => {
     category,
     image_url,
     video_url,
+    media,
     weight_grams,
     stock,
     rating,
@@ -220,34 +227,45 @@ router.post('/products', adminRequired, (req, res) => {
     return res.status(400).json({ error: 'Name, description, price and category are required' });
   }
 
+  const normalized = normalizeMediaList(media, image_url, video_url);
+  if (normalized.error) {
+    return res.status(400).json({ error: normalized.error });
+  }
+
   const finalSlug = slug ? uniqueSlug(slug) : uniqueSlug(name);
   const finalMrp = Number(mrp) || Number(price);
-  const image = image_url ? String(image_url).trim() : '';
-  const video = video_url ? String(video_url).trim() : '';
+  const primary = normalized.media.find((m) => m.type === 'image' && m.is_primary);
+  const firstVideo = normalized.media.find((m) => m.type === 'video');
 
-  const result = db
-    .prepare(
-      `INSERT INTO products
-        (name, slug, description, price, mrp, category, image_url, video_url, weight_grams, stock, rating)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
-      name.trim(),
-      finalSlug,
-      description.trim(),
-      Number(price),
-      finalMrp,
-      category.trim(),
-      image,
-      video || null,
-      Number(weight_grams) || 500,
-      Number(stock) || 0,
-      Number(rating) || 4.5
-    );
+  const tx = db.transaction(() => {
+    const result = db
+      .prepare(
+        `INSERT INTO products
+          (name, slug, description, price, mrp, category, image_url, video_url, weight_grams, stock, rating)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        name.trim(),
+        finalSlug,
+        description.trim(),
+        Number(price),
+        finalMrp,
+        category.trim(),
+        primary?.url || '',
+        firstVideo?.url || null,
+        Number(weight_grams) || 500,
+        Number(stock) || 0,
+        Number(rating) || 4.5
+      );
 
-  db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)').run(category.trim(), '');
+    const productId = result.lastInsertRowid;
+    replaceProductMedia(productId, normalized.media);
+    db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)').run(category.trim(), '');
+    return productId;
+  });
 
-  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid);
+  const productId = tx();
+  const product = attachMedia(db.prepare('SELECT * FROM products WHERE id = ?').get(productId));
   res.status(201).json({ product });
 });
 
@@ -262,35 +280,51 @@ router.put('/products/:id', adminRequired, (req, res) => {
     price = existing.price,
     mrp = existing.mrp,
     category = existing.category,
-    image_url = existing.image_url,
-    video_url = existing.video_url,
+    image_url,
+    video_url,
+    media,
     weight_grams = existing.weight_grams,
     stock = existing.stock,
     rating = existing.rating,
   } = req.body || {};
 
-  db.prepare(
-    `UPDATE products SET
-      name = ?, description = ?, price = ?, mrp = ?, category = ?,
-      image_url = ?, video_url = ?, weight_grams = ?, stock = ?, rating = ?
-     WHERE id = ?`
-  ).run(
-    name.trim(),
-    description.trim(),
-    Number(price),
-    Number(mrp),
-    category.trim(),
-    image_url ? String(image_url).trim() : '',
-    video_url ? String(video_url).trim() : null,
-    Number(weight_grams),
-    Number(stock),
-    Number(rating),
-    id
+  const normalized = normalizeMediaList(
+    media,
+    image_url !== undefined ? image_url : existing.image_url,
+    video_url !== undefined ? video_url : existing.video_url
   );
+  if (normalized.error) {
+    return res.status(400).json({ error: normalized.error });
+  }
 
-  db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)').run(category.trim(), '');
+  const primary = normalized.media.find((m) => m.type === 'image' && m.is_primary);
+  const firstVideo = normalized.media.find((m) => m.type === 'video');
 
-  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+  const tx = db.transaction(() => {
+    db.prepare(
+      `UPDATE products SET
+        name = ?, description = ?, price = ?, mrp = ?, category = ?,
+        image_url = ?, video_url = ?, weight_grams = ?, stock = ?, rating = ?
+       WHERE id = ?`
+    ).run(
+      name.trim(),
+      description.trim(),
+      Number(price),
+      Number(mrp),
+      category.trim(),
+      primary?.url || '',
+      firstVideo?.url || null,
+      Number(weight_grams),
+      Number(stock),
+      Number(rating),
+      id
+    );
+    replaceProductMedia(id, normalized.media);
+    db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)').run(category.trim(), '');
+  });
+
+  tx();
+  const product = attachMedia(db.prepare('SELECT * FROM products WHERE id = ?').get(id));
   res.json({ product });
 });
 
