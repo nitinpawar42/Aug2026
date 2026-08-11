@@ -31,7 +31,7 @@ function AdminGate({ children }) {
 }
 
 export default function Admin() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState('orders');
   const [stats, setStats] = useState(null);
@@ -374,16 +374,28 @@ export default function Admin() {
 
           {stats && (
             <div className="admin-stats">
-              <div><strong>{stats.orders}</strong><span>Orders</span></div>
-              <div><strong>{stats.awaitingPayment || 0}</strong><span>Awaiting payment</span></div>
-              <div><strong>{stats.toShip || 0}</strong><span>Ready to ship</span></div>
-              <div><strong>{stats.products}</strong><span>Products</span></div>
-              <div><strong>{stats.categories}</strong><span>Categories</span></div>
-              <div><strong>{formatINR(stats.revenue)}</strong><span>Paid revenue</span></div>
+              <button type="button" className="admin-stat-card" onClick={() => setTab('orders')}>
+                <strong>{stats.orders}</strong><span>Orders</span>
+              </button>
+              <button type="button" className="admin-stat-card" onClick={() => setTab('orders')}>
+                <strong>{stats.awaitingPayment || 0}</strong><span>Awaiting payment</span>
+              </button>
+              <button type="button" className="admin-stat-card" onClick={() => setTab('orders')}>
+                <strong>{stats.toShip || 0}</strong><span>Ready to ship</span>
+              </button>
+              <button type="button" className="admin-stat-card" onClick={() => setTab('products')}>
+                <strong>{stats.products}</strong><span>Products</span>
+              </button>
+              <button type="button" className="admin-stat-card" onClick={() => setTab('categories')}>
+                <strong>{stats.categories}</strong><span>Categories</span>
+              </button>
+              <button type="button" className="admin-stat-card" onClick={() => setTab('orders')}>
+                <strong>{formatINR(stats.revenue)}</strong><span>Paid revenue</span>
+              </button>
             </div>
           )}
 
-          <div className="admin-tabs">
+          <div className="admin-tabs" role="tablist" aria-label="Seller sections">
             {[
               ['orders', 'Orders & shipping'],
               ['products', 'Add products'],
@@ -392,7 +404,9 @@ export default function Admin() {
               <button
                 key={key}
                 type="button"
-                className={`chip ${tab === key ? 'active' : ''}`}
+                role="tab"
+                aria-selected={tab === key}
+                className={`admin-tab-btn ${tab === key ? 'active' : ''}`}
                 onClick={() => setTab(key)}
               >
                 {label}

@@ -790,15 +790,29 @@ h3,
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.9rem;
   margin: 1.4rem 0 1.2rem;
+  position: relative;
+  z-index: 2;
 }
 
-.admin-stats > div {
+.admin-stats > div,
+.admin-stat-card {
   background: rgba(255, 255, 255, 0.7);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 1rem 1.1rem;
   display: grid;
   gap: 0.25rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-stat-card:hover {
+  border-color: var(--wine);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(74, 14, 20, 0.08);
 }
 
 .admin-stats strong {
@@ -816,6 +830,34 @@ h3,
   flex-wrap: wrap;
   gap: 0.55rem;
   margin-bottom: 1rem;
+  position: relative;
+  z-index: 2;
+}
+
+.admin-tab-btn {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--wine);
+  border-radius: 999px;
+  padding: 0.65rem 1.15rem;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  pointer-events: auto;
+  position: relative;
+  z-index: 3;
+  transition: all 0.2s ease;
+}
+
+.admin-tab-btn:hover {
+  border-color: var(--wine);
+  background: #fff;
+}
+
+.admin-tab-btn.active {
+  background: var(--wine);
+  border-color: var(--wine);
+  color: #fff;
 }
 
 .admin-grid {
