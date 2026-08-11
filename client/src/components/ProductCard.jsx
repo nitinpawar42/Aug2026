@@ -21,10 +21,11 @@ export default function ProductCard({ product }) {
           <h3>{product.name}</h3>
         </Link>
         <div className="category">{product.category}</div>
+        <div className="sold-by">Sold by Swastik Handicrafts</div>
         <div className="price-row">
           <span className="price">{formatINR(product.price)}</span>
           <span className="mrp">{formatINR(product.mrp)}</span>
-          <span className="rating">{discount}% off</span>
+          {discount > 0 && <span className="rating">{discount}% off</span>}
         </div>
       </div>
     </article>

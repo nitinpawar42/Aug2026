@@ -34,7 +34,7 @@ export function Orders() {
         <div>
           <h1 className="page-title">Your Orders</h1>
           <p className="muted" style={{ marginTop: 0 }}>
-            Track packages sold and shipped by BharatBazaar — like your Amazon order history.
+            Track packages sold and shipped by Swastik Handicrafts — like your Amazon order history.
           </p>
         </div>
         <Link to="/account" className="btn btn-ghost">Your Account</Link>
@@ -59,7 +59,7 @@ export function Orders() {
                   {o.tracking_number ? ` · AWB ${o.tracking_number}` : ''}
                   {o.shipping_courier ? ` · ${o.shipping_courier}` : ''}
                 </div>
-                <div className="muted">Sold by BharatBazaar</div>
+                <div className="muted">Sold by Swastik Handicrafts</div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div><span className="status">{o.status}</span></div>
@@ -107,12 +107,12 @@ export function OrderDetail() {
       <p className="muted" style={{ marginTop: 0 }}>Order {order.order_number}</p>
 
       {params.get('success') && (
-        <div className="alert alert-success">Payment successful — BharatBazaar will confirm and ship your order.</div>
+        <div className="alert alert-success">Payment successful — Swastik Handicrafts will confirm and ship your order.</div>
       )}
 
       <div className="checkout-layout">
         <div className="panel">
-          <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Shipping status</h3>
+          <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Shipping status</h3>
           <ol className="track-timeline">
             {timeline.map((step) => (
               <li key={step.label} className={`${step.done ? 'done' : ''} ${step.bad ? 'bad' : ''}`}>
@@ -138,7 +138,7 @@ export function OrderDetail() {
             </div>
           )}
 
-          <h3 style={{ color: 'var(--forest)' }}>Items</h3>
+          <h3 style={{ color: 'var(--wine)' }}>Items</h3>
           {order.items.map((item) => (
             <div className="summary-row" key={item.id}>
               <span>{item.product_name} × {item.quantity}</span>
@@ -160,7 +160,7 @@ export function OrderDetail() {
         </div>
 
         <aside className="panel">
-          <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Delivery address</h3>
+          <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Delivery address</h3>
           <p style={{ marginTop: 0 }}>
             {addr.full_name}<br />
             {addr.line1}{addr.line2 ? `, ${addr.line2}` : ''}<br />
@@ -168,7 +168,7 @@ export function OrderDetail() {
             Phone: {addr.phone}
           </p>
           <div className="shipping-box">
-            <div><strong>Sold by</strong> BharatBazaar</div>
+            <div><strong>Sold by</strong> Swastik Handicrafts</div>
             <div className="muted">Single official seller · ships from store warehouse</div>
             <div style={{ marginTop: 8 }}>
               <span className="status">{order.status}</span> · payment {order.payment_status}

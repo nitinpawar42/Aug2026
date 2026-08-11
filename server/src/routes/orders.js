@@ -115,7 +115,7 @@ router.post('/checkout', authRequired, async (req, res) => {
         order_id: rpOrder.id,
         amount: amountPaise,
         currency: 'INR',
-        name: 'BharatBazaar',
+        name: 'Swastik Handicrafts',
         description: `Order ${orderNumber}`,
         demo: Boolean(rpOrder.demo),
         prefill: {
@@ -171,7 +171,7 @@ router.post('/verify-payment', authRequired, (req, res) => {
           status = 'confirmed',
           payment_status = 'paid',
           payment_confirmed_at = ?,
-          seller_name = 'BharatBazaar',
+          seller_name = 'Swastik Handicrafts',
           razorpay_payment_id = ?,
           razorpay_signature = ?,
           razorpay_order_id = ?

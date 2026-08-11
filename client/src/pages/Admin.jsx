@@ -241,7 +241,7 @@ export default function Admin() {
                 </svg>
                 Seller console · Single store
               </div>
-              <h1 className="page-title" style={{ paddingTop: '0.6rem' }}>BharatBazaar seller hub</h1>
+              <h1 className="page-title" style={{ paddingTop: '0.6rem' }}>Swastik Handicrafts seller hub</h1>
               <p style={{ color: 'var(--muted)', marginTop: 0 }}>
                 You are the only seller. Manage catalog, confirm payments, and update shipment tracking for customers.
               </p>
@@ -295,7 +295,7 @@ export default function Admin() {
           {tab === 'orders' && (
             <div className="admin-grid">
               <div className="panel admin-panel">
-                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>All customer orders</h3>
+                <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>All customer orders</h3>
                 {orders.length === 0 ? (
                   <div className="empty">No orders yet.</div>
                 ) : (
@@ -327,7 +327,7 @@ export default function Admin() {
                   <div className="empty">Select an order to confirm payment or add shipping tracking.</div>
                 ) : (
                   <>
-                    <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>
+                    <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>
                       Fulfill {selectedOrder.order_number}
                     </h3>
                     <p className="muted" style={{ marginTop: 0 }}>
@@ -345,7 +345,7 @@ export default function Admin() {
                     </div>
                     <div className="summary-row">
                       <span>Sold by</span>
-                      <span>{selectedOrder.seller_name || 'BharatBazaar'}</span>
+                      <span>{selectedOrder.seller_name || 'Swastik Handicrafts'}</span>
                     </div>
 
                     <div style={{ margin: '1rem 0' }}>
@@ -371,7 +371,7 @@ export default function Admin() {
                       )}
                     </div>
 
-                    <h4 style={{ color: 'var(--forest)' }}>Ship & track</h4>
+                    <h4 style={{ color: 'var(--wine)' }}>Ship & track</h4>
                     <form className="form-grid" onSubmit={saveShipping}>
                       <label>
                         Tracking / AWB number
@@ -434,7 +434,7 @@ export default function Admin() {
                     </form>
 
                     <div style={{ marginTop: '1.25rem' }}>
-                      <h4 style={{ color: 'var(--forest)', marginBottom: '0.5rem' }}>Customer tracking preview</h4>
+                      <h4 style={{ color: 'var(--wine)', marginBottom: '0.5rem' }}>Customer tracking preview</h4>
                       <ol className="track-timeline">
                         {buildTimeline(selectedOrder).map((step) => (
                           <li key={step.label} className={`${step.done ? 'done' : ''} ${step.bad ? 'bad' : ''}`}>
@@ -462,7 +462,7 @@ export default function Admin() {
 
                     {selectedOrder.items?.length > 0 && (
                       <div style={{ marginTop: '1rem' }}>
-                        <h4 style={{ color: 'var(--forest)' }}>Items</h4>
+                        <h4 style={{ color: 'var(--wine)' }}>Items</h4>
                         {selectedOrder.items.map((item) => (
                           <div className="summary-row" key={item.id}>
                             <span>{item.product_name} × {item.quantity}</span>
@@ -480,11 +480,11 @@ export default function Admin() {
           {tab === 'products' && (
             <div className="admin-grid">
               <form className="panel admin-panel form-grid" onSubmit={saveProduct}>
-                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>
+                <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>
                   {editingId ? 'Edit product' : 'Add product to store'}
                 </h3>
                 <p className="muted" style={{ marginTop: 0 }}>
-                  Listed products are sold only by BharatBazaar (single seller).
+                  Listed products are sold only by Swastik Handicrafts (single seller).
                 </p>
                 <label>
                   Name
@@ -551,14 +551,14 @@ export default function Admin() {
               </form>
 
               <div className="panel admin-panel">
-                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Store catalog ({products.length})</h3>
+                <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Store catalog ({products.length})</h3>
                 <div className="admin-product-list">
                   {products.map((p) => (
                     <div className="admin-product-row" key={p.id}>
                       <img src={p.image_url} alt="" />
                       <div>
                         <strong>{p.name}</strong>
-                        <div className="muted">{p.category} · stock {p.stock} · Sold by BharatBazaar</div>
+                        <div className="muted">{p.category} · stock {p.stock} · Sold by Swastik Handicrafts</div>
                         <div>{formatINR(p.price)}</div>
                       </div>
                       <div className="admin-row-actions">
@@ -575,7 +575,7 @@ export default function Admin() {
           {tab === 'categories' && (
             <div className="admin-grid">
               <form className="panel admin-panel form-grid" onSubmit={saveCategory}>
-                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Add category</h3>
+                <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Add category</h3>
                 <label>
                   Name
                   <input required value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} />
@@ -588,7 +588,7 @@ export default function Admin() {
               </form>
 
               <div className="panel admin-panel">
-                <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Categories</h3>
+                <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Categories</h3>
                 {categories.map((c) => (
                   <div className="admin-product-row" key={c.id} style={{ gridTemplateColumns: '1fr auto' }}>
                     <div>

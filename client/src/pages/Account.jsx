@@ -75,7 +75,7 @@ export default function Account() {
     <div className="container" style={{ paddingBottom: '3rem' }}>
       <h1 className="page-title">Your Account</h1>
       <p className="muted" style={{ marginTop: 0 }}>
-        Standard customer account — manage profile, addresses, and orders. All products are sold by BharatBazaar.
+        Standard customer account — manage profile, addresses, and orders. All products are sold by Swastik Handicrafts.
       </p>
 
       {message && <div className="alert alert-success">{message}</div>}
@@ -88,7 +88,7 @@ export default function Account() {
         </Link>
         <Link to="/shop" className="account-card">
           <strong>Keep shopping</strong>
-          <span className="muted">Browse the BharatBazaar store</span>
+          <span className="muted">Browse the Swastik Handicrafts store</span>
         </Link>
         <button
           type="button"
@@ -105,7 +105,7 @@ export default function Account() {
 
       <div className="checkout-layout" style={{ paddingTop: '0.5rem' }}>
         <form className="panel form-grid" onSubmit={saveProfile}>
-          <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Login & security</h3>
+          <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Login & security</h3>
           <label>
             Name
             <input required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
@@ -127,7 +127,7 @@ export default function Account() {
         </form>
 
         <form className="panel form-grid" onSubmit={saveAddress}>
-          <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Your Addresses</h3>
+          <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Your Addresses</h3>
           {addresses.length > 0 && (
             <div className="address-list">
               {addresses.map((a) => (

@@ -109,6 +109,6 @@ ensureColumn('orders', 'delivered_at', 'TEXT');
 ensureColumn('orders', 'packed_at', 'TEXT');
 ensureColumn('orders', 'payment_confirmed_at', 'TEXT');
 ensureColumn('orders', 'payment_method', `TEXT DEFAULT 'razorpay'`);
-ensureColumn('orders', 'seller_name', `TEXT DEFAULT 'BharatBazaar'`);
+ensureColumn('orders', 'seller_name', `TEXT DEFAULT 'Swastik Handicrafts'`);
 
 module.exports = db;

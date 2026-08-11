@@ -35,7 +35,7 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [email, setEmail] = useState('demo@bharatbazaar.in');
+  const [email, setEmail] = useState('demo@swastikhandicrafts.in');
   const [password, setPassword] = useState('demo1234');
   const [isAdminCreds, setIsAdminCreds] = useState(false);
   const [error, setError] = useState('');
@@ -106,9 +106,9 @@ export default function Login() {
           {loading ? 'Signing in…' : isAdminCreds ? 'Enter admin console' : 'Sign in'}
         </button>
         <div className="alert alert-info" style={{ marginBottom: 0 }}>
-          Customer: demo@bharatbazaar.in / demo1234
+          Customer: demo@swastikhandicrafts.in / demo1234
           <br />
-          Admin: admin@bharatbazaar.in / admin1234
+          Admin: admin@swastikhandicrafts.in / admin1234
         </div>
       </form>
       <p>

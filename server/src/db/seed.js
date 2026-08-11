@@ -1,156 +1,239 @@
 const bcrypt = require('bcryptjs');
 const db = require('./database');
 
+// Curated Swastik Handicrafts–style catalog (inspired by swastikhandicraftspune.com)
 const products = [
   {
-    name: 'Handloom Cotton Kurta',
-    slug: 'handloom-cotton-kurta',
-    description: 'Breathable handloom cotton kurta stitched in Jaipur. Soft wash finish, perfect for everyday wear across Indian summers.',
-    price: 1299,
-    mrp: 1999,
-    category: 'Fashion',
-    image_url: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&q=80',
-    weight_grams: 400,
-    stock: 80,
-    rating: 4.6,
-  },
-  {
-    name: 'Kashmiri Walnut Dry Fruit Box',
-    slug: 'kashmiri-walnut-box',
-    description: 'Premium Kashmiri walnuts packed in a gift-ready tin. Sourced from orchards near Srinagar.',
-    price: 899,
-    mrp: 1199,
-    category: 'Gourmet',
-    image_url: 'https://images.unsplash.com/photo-1599599810769-bcde5a160d32?w=800&q=80',
-    weight_grams: 750,
-    stock: 120,
-    rating: 4.8,
-  },
-  {
-    name: 'Copper Water Bottle 1L',
-    slug: 'copper-water-bottle',
-    description: 'Ayurvedic copper bottle with leak-proof lid. Hand-beaten finish from Moradabad artisans.',
-    price: 749,
-    mrp: 999,
-    category: 'Home',
-    image_url: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800&q=80',
-    weight_grams: 450,
-    stock: 200,
-    rating: 4.5,
-  },
-  {
-    name: 'Assam Orthodox Tea 500g',
-    slug: 'assam-orthodox-tea',
-    description: 'Single-estate Assam orthodox leaf tea with malty notes. Ideal for morning chai rituals.',
-    price: 449,
-    mrp: 599,
-    category: 'Gourmet',
-    image_url: 'https://images.unsplash.com/photo-1564890369473-f1a4da0d0c92?w=800&q=80',
-    weight_grams: 550,
-    stock: 150,
-    rating: 4.7,
-  },
-  {
-    name: 'Banarasi Silk Stole',
-    slug: 'banarasi-silk-stole',
-    description: 'Lightweight Banarasi silk stole with zari border. Elevates both ethnic and western outfits.',
-    price: 2499,
-    mrp: 3999,
-    category: 'Fashion',
-    image_url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&q=80',
-    weight_grams: 200,
+    name: 'Pune Sharda Ganpati Idol 5 Inch',
+    slug: 'pune-sharda-ganpati-5inch',
+    description: 'Multicolour polyresin fiber Ganesh murti crafted in Pune. Ideal for home mandir, office desk, and festive gifting.',
+    price: 1100,
+    mrp: 1499,
+    category: 'Ganesh Idols',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Pune%20Sharda&font=playfair-display',
+    weight_grams: 650,
     stock: 40,
     rating: 4.9,
   },
   {
-    name: 'Terracotta Planter Set',
-    slug: 'terracotta-planter-set',
-    description: 'Set of 3 handcrafted terracotta planters from Khurja. Drainage holes included.',
-    price: 999,
-    mrp: 1499,
-    category: 'Home',
-    image_url: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=800&q=80',
-    weight_grams: 2200,
-    stock: 60,
-    rating: 4.4,
-  },
-  {
-    name: 'Wireless Earbuds Pro',
-    slug: 'wireless-earbuds-pro',
-    description: 'Bluetooth 5.3 earbuds with 36-hour battery and ENC mic. Built for Indian commute noise.',
-    price: 1999,
-    mrp: 3999,
-    category: 'Electronics',
-    image_url: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800&q=80',
-    weight_grams: 180,
-    stock: 90,
-    rating: 4.3,
-  },
-  {
-    name: 'Stainless Steel Tiffin',
-    slug: 'stainless-steel-tiffin',
-    description: '3-tier leak-resistant steel tiffin with insulated bag. Office and school ready.',
-    price: 649,
-    mrp: 899,
-    category: 'Home',
-    image_url: 'https://images.unsplash.com/photo-1585515320310-259814833e62?w=800&q=80',
+    name: 'Swami Samarth 6.5 Inch',
+    slug: 'swami-samarth-6-5inch',
+    description: 'Devotional Swami Samarth murti in fine fiber finish. A serene presence for your puja room.',
+    price: 1600,
+    mrp: 2100,
+    category: 'Saints & Gurus',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Swami%20Samarth&font=playfair-display',
     weight_grams: 800,
-    stock: 110,
-    rating: 4.6,
-  },
-  {
-    name: 'Organic Turmeric Powder 250g',
-    slug: 'organic-turmeric',
-    description: 'Farm-direct Lakadong turmeric with high curcumin. Stone-ground and lab tested.',
-    price: 299,
-    mrp: 399,
-    category: 'Gourmet',
-    image_url: 'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=800&q=80',
-    weight_grams: 280,
-    stock: 200,
+    stock: 25,
     rating: 4.8,
   },
   {
-    name: 'Yoga Mat Dual Colour',
-    slug: 'yoga-mat-dual',
-    description: '6mm TPE yoga mat with alignment markers. Sweat-resistant for hot yoga sessions.',
-    price: 1199,
-    mrp: 1799,
-    category: 'Lifestyle',
-    image_url: 'https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?w=800&q=80',
+    name: 'Swami Samarth 9 Inch',
+    slug: 'swami-samarth-9inch',
+    description: 'Larger 9-inch Swami Samarth idol with detailed drapery and calm expression. Hand-finished in Pune.',
+    price: 2800,
+    mrp: 3499,
+    category: 'Saints & Gurus',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Swami%20Samarth&font=playfair-display',
+    weight_grams: 1400,
+    stock: 18,
+    rating: 4.9,
+  },
+  {
+    name: 'Chhatrapati Shivaji Maharaj 9 Inch',
+    slug: 'shivaji-maharaj-9inch',
+    description: 'Fiber murti of Chhatrapati Shivaji Maharaj — regal posture, museum-inspired detailing for home and office.',
+    price: 1900,
+    mrp: 2499,
+    category: 'Heritage Figures',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Chhatrapati%20Shivaji&font=playfair-display',
     weight_grams: 1200,
+    stock: 22,
+    rating: 4.8,
+  },
+  {
+    name: 'Shivaji Maharaj Pratilipi 6 Inch',
+    slug: 'shivaji-pratilipi-6inch',
+    description: 'Compact 6-inch Shivaji Maharaj pratilipi — perfect for study tables and gifting on Maharashtra Day.',
+    price: 699,
+    mrp: 999,
+    category: 'Heritage Figures',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Shivaji%20Maharaj&font=playfair-display',
+    weight_grams: 500,
+    stock: 45,
+    rating: 4.6,
+  },
+  {
+    name: 'Shivaji Maharaj Golden Sinhasan 4 Inch',
+    slug: 'shivaji-golden-sinhasan-4inch',
+    description: 'Golden-finish Shivaji Maharaj on sinhasan. Decorative accent for dashboards and showcases.',
+    price: 799,
+    mrp: 1099,
+    category: 'Heritage Figures',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Shivaji%20Maharaj&font=playfair-display',
+    weight_grams: 420,
+    stock: 35,
+    rating: 4.7,
+  },
+  {
+    name: 'Saraswati Mata 6 Inch Multicolor',
+    slug: 'saraswati-mata-6inch',
+    description: 'Multicolor Saraswati Mata murti with veena — auspicious for students, studios, and learning spaces.',
+    price: 1499,
+    mrp: 1999,
+    category: 'Devi Idols',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Saraswati%20Mata&font=playfair-display',
+    weight_grams: 700,
+    stock: 30,
+    rating: 4.8,
+  },
+  {
+    name: 'Aadimaya 6 Inch Multicolor',
+    slug: 'aadimaya-6inch',
+    description: 'Vibrant Aadimaya murti with refined facial detailing. Crafted for festive shrines and daily worship.',
+    price: 1100,
+    mrp: 1499,
+    category: 'Devi Idols',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Aadimaya%206&font=playfair-display',
+    weight_grams: 680,
+    stock: 28,
+    rating: 4.7,
+  },
+  {
+    name: 'Markandeya Rishi',
+    slug: 'markandeya-rishi',
+    description: 'Markandeya Rishi idol for contemplative spaces. Smooth finish with traditional iconography.',
+    price: 1100,
+    mrp: 1400,
+    category: 'Saints & Gurus',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Markandeya%20Rishi&font=playfair-display',
+    weight_grams: 750,
+    stock: 20,
+    rating: 4.6,
+  },
+  {
+    name: 'Shri Shankar Maharaj',
+    slug: 'shri-shankar-maharaj',
+    description: 'Beloved Shri Shankar Maharaj murti — compact, graceful, and made for everyday devotion.',
+    price: 400,
+    mrp: 599,
+    category: 'Saints & Gurus',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Shri%20Shankar&font=playfair-display',
+    weight_grams: 350,
+    stock: 50,
+    rating: 4.5,
+  },
+  {
+    name: 'Aadiyogi 5 Inch Black Fiber',
+    slug: 'aadiyogi-5inch-black',
+    description: 'Matte black Aadiyogi statue — minimal, meditative, and elegant for modern interiors.',
+    price: 599,
+    mrp: 899,
+    category: 'Spiritual Decor',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Aadiyogi%205&font=playfair-display',
+    weight_grams: 480,
+    stock: 40,
+    rating: 4.7,
+  },
+  {
+    name: 'Aadiyogi 3 Inch Black Fiber',
+    slug: 'aadiyogi-3inch-black',
+    description: 'Pocket-size Aadiyogi in black fiber. Ideal for car dashboards and travel altars.',
+    price: 299,
+    mrp: 449,
+    category: 'Spiritual Decor',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Aadiyogi%203&font=playfair-display',
+    weight_grams: 220,
+    stock: 60,
+    rating: 4.5,
+  },
+  {
+    name: 'Balaji Murti',
+    slug: 'balaji-murti',
+    description: 'Lord Balaji murti with traditional ornamentation. A blessing for prosperity and protection.',
+    price: 449,
+    mrp: 699,
+    category: 'Deity Idols',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Balaji%20Murti&font=playfair-display',
+    weight_grams: 400,
+    stock: 38,
+    rating: 4.6,
+  },
+  {
+    name: 'Vithal Rukmini Car Dashboard',
+    slug: 'vithal-rukmini-dashboard',
+    description: 'Compact Vitthal-Rukmini pair for car dashboards. Lightweight fiber with vibrant finish.',
+    price: 199,
+    mrp: 299,
+    category: 'Spiritual Decor',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Vithal%20Rukmini&font=playfair-display',
+    weight_grams: 150,
+    stock: 80,
+    rating: 4.4,
+  },
+  {
+    name: 'Maharashtrian Miniature Gudi',
+    slug: 'maharashtrian-miniature-gudi',
+    description: 'Festive miniature Gudi for Gudi Padwa décor. Bright fabric canopy with traditional bamboo stem.',
+    price: 239,
+    mrp: 299,
+    category: 'Festive Decor',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Maharashtrian%20Miniature&font=playfair-display',
+    weight_grams: 180,
     stock: 70,
     rating: 4.5,
   },
   {
-    name: 'Madhubani Wall Art',
-    slug: 'madhubani-wall-art',
-    description: 'Authentic Madhubani painting on handmade paper, framed. Direct from Mithila artists.',
-    price: 1799,
-    mrp: 2499,
-    category: 'Home',
-    image_url: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=800&q=80',
-    weight_grams: 900,
-    stock: 25,
-    rating: 4.9,
-  },
-  {
-    name: 'Smart LED Desk Lamp',
-    slug: 'smart-led-desk-lamp',
-    description: 'Touch-dimmable LED lamp with USB charging port. Eye-care modes for late study nights.',
-    price: 1499,
-    mrp: 2299,
-    category: 'Electronics',
-    image_url: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=800&q=80',
-    weight_grams: 650,
-    stock: 55,
-    rating: 4.4,
+    name: 'Designer Fancy Saptapadi Set',
+    slug: 'fancy-saptapadi-multicolor',
+    description: 'Multicolor designer Saptapadi set for wedding rituals and keepsake displays.',
+    price: 399,
+    mrp: 599,
+    category: 'Festive Decor',
+    image_url: 'https://placehold.co/720x900/4A0E14/C9A227/png?text=Designer%20Fancy&font=playfair-display',
+    weight_grams: 300,
+    stock: 35,
+    rating: 4.6,
   },
 ];
 
+const categories = [
+  ['Ganesh Idols', 'Ganpati murtis for home and festival'],
+  ['Saints & Gurus', 'Swami Samarth, Shankar Maharaj and more'],
+  ['Heritage Figures', 'Chhatrapati Shivaji Maharaj collection'],
+  ['Devi Idols', 'Saraswati, Aadimaya and goddess forms'],
+  ['Deity Idols', 'Balaji and other deity murtis'],
+  ['Spiritual Decor', 'Aadiyogi, dashboard idols and calm accents'],
+  ['Festive Decor', 'Gudi Padwa and wedding ritual décor'],
+];
+
+function ensureUser(email, name, password, role, phone) {
+  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  if (existing) {
+    if (role === 'admin') {
+      db.prepare(`UPDATE users SET role = 'admin', name = ? WHERE id = ?`).run(name, existing.id);
+    }
+    return;
+  }
+  const hash = bcrypt.hashSync(password, 10);
+  db.prepare(
+    `INSERT INTO users (name, email, password_hash, phone, role) VALUES (?, ?, ?, ?, ?)`
+  ).run(name, email, hash, phone, role);
+  console.log(`Seeded ${role}: ${email} / ${password}`);
+}
+
 function seed() {
-  const count = db.prepare('SELECT COUNT(*) AS c FROM products').get().c;
-  if (count === 0) {
+  const existing = db.prepare('SELECT COUNT(*) AS c FROM products').get().c;
+  const hasOldBrand = db
+    .prepare(`SELECT COUNT(*) AS c FROM products WHERE name LIKE '%Kurta%' OR name LIKE '%Earbuds%' OR name LIKE '%Tea%'`)
+    .get().c;
+
+  if (existing === 0 || hasOldBrand > 0) {
+    db.exec('DELETE FROM order_items');
+    db.exec('DELETE FROM orders');
+    db.exec('DELETE FROM products');
+    db.exec('DELETE FROM categories');
+
     const insert = db.prepare(`
       INSERT INTO products (name, slug, description, price, mrp, category, image_url, weight_grams, stock, rating)
       VALUES (@name, @slug, @description, @price, @mrp, @category, @image_url, @weight_grams, @stock, @rating)
@@ -159,50 +242,23 @@ function seed() {
       for (const row of rows) insert.run(row);
     });
     tx(products);
-    console.log(`Seeded ${products.length} products`);
-  } else {
-    console.log(`Products already seeded (${count})`);
-  }
 
-  const demo = db.prepare('SELECT id FROM users WHERE email = ?').get('demo@bharatbazaar.in');
-  if (!demo) {
-    const hash = bcrypt.hashSync('demo1234', 10);
-    db.prepare(
-      `INSERT INTO users (name, email, password_hash, phone, role) VALUES (?, ?, ?, ?, 'customer')`
-    ).run('Demo Shopper', 'demo@bharatbazaar.in', hash, '9876543210');
-    console.log('Seeded demo user: demo@bharatbazaar.in / demo1234');
-  }
-
-  const admin = db.prepare('SELECT id FROM users WHERE email = ?').get('admin@bharatbazaar.in');
-  if (!admin) {
-    const hash = bcrypt.hashSync('admin1234', 10);
-    db.prepare(
-      `INSERT INTO users (name, email, password_hash, phone, role) VALUES (?, ?, ?, ?, 'admin')`
-    ).run('Store Admin', 'admin@bharatbazaar.in', hash, '9999999999');
-    console.log('Seeded admin user: admin@bharatbazaar.in / admin1234');
-  } else {
-    db.prepare(`UPDATE users SET role = 'admin' WHERE email = ?`).run('admin@bharatbazaar.in');
-  }
-
-  const catCount = db.prepare('SELECT COUNT(*) AS c FROM categories').get().c;
-  if (catCount === 0) {
-    const cats = [
-      ['Fashion', 'Apparel and accessories'],
-      ['Gourmet', 'Food and beverages'],
-      ['Home', 'Home and living'],
-      ['Electronics', 'Gadgets and devices'],
-      ['Lifestyle', 'Wellness and lifestyle'],
-    ];
     const insertCat = db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)');
-    for (const [name, description] of cats) insertCat.run(name, description);
-
-    // Sync any product categories not yet listed
-    const productCats = db.prepare('SELECT DISTINCT category FROM products').all();
-    for (const row of productCats) {
-      insertCat.run(row.category, '');
+    for (const [name, description] of categories) insertCat.run(name, description);
+    console.log(`Seeded ${products.length} Swastik Handicrafts products + categories`);
+  } else {
+    console.log(`Products already seeded (${existing})`);
+    const catCount = db.prepare('SELECT COUNT(*) AS c FROM categories').get().c;
+    if (catCount === 0) {
+      const insertCat = db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)');
+      for (const [name, description] of categories) insertCat.run(name, description);
     }
-    console.log('Seeded categories');
   }
+
+  ensureUser('demo@swastikhandicrafts.in', 'Demo Devotee', 'demo1234', 'customer', '9876543210');
+  ensureUser('demo@bharatbazaar.in', 'Demo Shopper', 'demo1234', 'customer', '9876543210');
+  ensureUser('admin@swastikhandicrafts.in', 'Swastik Store Admin', 'admin1234', 'admin', '9999999999');
+  ensureUser('admin@bharatbazaar.in', 'Store Admin', 'admin1234', 'admin', '9999999999');
 }
 
 seed();

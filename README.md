@@ -1,97 +1,45 @@
-# BharatBazaar
+# Swastik Handicrafts
 
-Full-stack Indian e-commerce app built with **React.js**, **Express**, **SQLite**, **Razorpay**, and **pincode-based shipping calculation** (India Post lookup + zone rates).
-
-## Features
-
-- Product catalog with search, categories, and sorting
-- Cart + checkout with Indian address (pincode / state)
-- Shipping quote API using India Post pincode lookup and courier zone pricing
-- Razorpay payment integration (UPI / cards / netbanking) with demo mode when keys are missing
-- JWT auth, order history, GST line on totals
-- SQLite database (free, zero external setup)
+Elegant single-seller e-commerce store inspired by [swastikhandicraftspune.com](https://www.swastikhandicraftspune.com/) — fibre idols, heritage murtis, and festive décor from Pune.
 
 ## Stack
 
 | Layer | Tech |
 |--------|------|
-| Frontend | React 19 + Vite + React Router |
+| Frontend | React 19 + Vite |
 | Backend | Node.js + Express |
-| Database | SQLite via `better-sqlite3` |
+| Database | SQLite (free local file) |
 | Payments | Razorpay |
-| Shipping | India Post API + zone calculator |
+| Shipping | India Post pincode + zone rates |
 
 ## Quick start
 
 ```bash
-# Install dependencies
 npm run install:all
-
-# Start API (port 5000) — auto-seeds products + demo user
-npm run dev:server
-
-# In another terminal — React app (port 5173)
-npm run dev:client
+npm run dev:server   # :5000
+npm run dev:client   # :5173
 ```
 
-Open http://localhost:5173
+**Customer:** `demo@swastikhandicrafts.in` / `demo1234`  
+**Admin seller:** `admin@swastikhandicrafts.in` / `admin1234`
 
-**Demo login:** `demo@bharatbazaar.in` / `demo1234`  
-**Admin (sole seller):** `admin@bharatbazaar.in` / `admin1234`
+## Configure credentials
 
-### Single-seller Amazon-style model
-- **One seller only** — BharatBazaar admin owns the catalog (no multi-seller marketplace)
-- Admin can **add products / categories**, **confirm payments**, and **add shipping AWB + tracking**
-- Customers get a **standard account** (profile, addresses, Your Orders with live tracking timeline)
-
-## Razorpay setup
-
-1. Create a test account at [razorpay.com](https://razorpay.com)
-2. Copy Key ID and Key Secret into `server/.env`:
+Edit `server/.env`:
 
 ```env
+CLIENT_URL=http://localhost:5173
 RAZORPAY_KEY_ID=rzp_test_xxxxx
 RAZORPAY_KEY_SECRET=xxxxx
+WAREHOUSE_PINCODE=411001
+JWT_SECRET=your-long-secret
 ```
 
-3. Restart the server. Checkout will open the Razorpay modal.
+SQLite needs no username/password — file is `server/data/bharatbazaar.db`.
 
-Without keys, checkout still works in **demo payment mode** so you can end-to-end test orders locally.
+## Features
 
-## Shipping API
-
-`POST /api/shipping/calculate`
-
-```json
-{
-  "pincode": "400001",
-  "items": [{ "weight_grams": 500, "quantity": 2 }]
-}
-```
-
-Returns courier name, fee (INR), zone, ETA, and destination city/state (from India Post when available).
-
-Warehouse origin pincode is configurable via `WAREHOUSE_PINCODE` in `.env`.
-
-## API overview
-
-- `POST /api/auth/register` · `POST /api/auth/login` · `GET /api/auth/me`
-- `GET /api/products` · `GET /api/products/:idOrSlug` · `GET /api/products/categories`
-- `GET /api/shipping/pincode/:pincode` · `POST /api/shipping/calculate`
-- `POST /api/orders/checkout` · `POST /api/orders/verify-payment` · `GET /api/orders`
-
-## Production
-
-```bash
-npm run build
-npm start
-```
-
-The Express server serves the React build from `client/dist` and the API under `/api`.
-
-## Project layout
-
-```
-client/   React frontend
-server/   Express API + SQLite (data/bharatbazaar.db)
-```
+- Elegant Swastik Handicrafts storefront
+- Single seller (admin) — products, payment confirm, AWB tracking
+- Customer accounts — profile, addresses, Your Orders tracking
+- Razorpay checkout + demo payment mode

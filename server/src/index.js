@@ -26,7 +26,7 @@ app.use(express.json());
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    service: 'BharatBazaar API',
+    service: 'Swastik Handicrafts API',
     razorpay_configured: razorpayService.isConfigured(),
     database: 'SQLite',
   });
@@ -54,6 +54,6 @@ app.use((err, _req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`BharatBazaar API running on http://localhost:${PORT}`);
+  console.log(`Swastik Handicrafts API running on http://localhost:${PORT}`);
   console.log(`Razorpay: ${razorpayService.isConfigured() ? 'live keys loaded' : 'demo mode (set RAZORPAY_KEY_ID/SECRET)'}`);
 });

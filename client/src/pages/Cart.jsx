@@ -46,7 +46,7 @@ export default function Cart() {
         </div>
 
         <aside className="panel">
-          <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Order summary</h3>
+          <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Order summary</h3>
           <div className="summary-row">
             <span>Subtotal</span>
             <span>{formatINR(subtotal)}</span>

@@ -37,7 +37,7 @@ export function buildTimeline(order) {
       at: order.payment_confirmed_at,
     },
     {
-      label: 'Packed by BharatBazaar',
+      label: 'Packed by Swastik Handicrafts',
       done: getStepIndex(order.status) >= 2,
       at: order.packed_at,
     },

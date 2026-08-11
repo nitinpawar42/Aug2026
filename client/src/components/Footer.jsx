@@ -3,10 +3,16 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="container footer-inner">
         <div>
-          <strong style={{ color: 'var(--forest)', fontFamily: 'var(--font-display)' }}>BharatBazaar</strong>
-          <div>Single-seller store · Razorpay payments · Trackable shipping</div>
+          <strong style={{ color: 'var(--wine)', fontFamily: 'var(--font-display)', fontSize: '1.35rem' }}>
+            Swastik Handicrafts
+          </strong>
+          <div>Pune · Fibre idols · Heritage murtis · Festive décor</div>
+          <div style={{ marginTop: 6 }}>Inspired by swastikhandicraftspune.com · Single seller store</div>
         </div>
-        <div>© {new Date().getFullYear()} BharatBazaar. Customer accounts with Amazon-style order tracking.</div>
+        <div>
+          Razorpay secure checkout · Pan-India shipping
+          <div>© {new Date().getFullYear()} Swastik Handicrafts. All rights reserved.</div>
+        </div>
       </div>
     </footer>
   );

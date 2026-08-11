@@ -27,7 +27,7 @@ function mapOrder(order) {
   return {
     ...order,
     shipping_address: JSON.parse(order.shipping_address_json),
-    seller_name: order.seller_name || 'BharatBazaar',
+    seller_name: order.seller_name || 'Swastik Handicrafts',
   };
 }
 
@@ -176,7 +176,7 @@ router.put('/orders/:id/shipping', adminRequired, (req, res) => {
       packed_at = ?,
       shipped_at = ?,
       delivered_at = ?,
-      seller_name = 'BharatBazaar'
+      seller_name = 'Swastik Handicrafts'
      WHERE id = ?`
   ).run(
     tracking_number != null ? String(tracking_number).trim() : existing.tracking_number,

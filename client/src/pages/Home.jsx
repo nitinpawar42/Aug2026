@@ -7,18 +7,23 @@ export default function Home() {
         <div className="hero-media" aria-hidden="true" />
         <div className="hero-pattern" aria-hidden="true" />
         <div className="hero-content">
+          <div className="hero-eyebrow">Handcrafted in Pune</div>
           <h1 className="hero-brand">
-            Bharat<em>Bazaar</em>
+            Swastik <em>Handicrafts</em>
           </h1>
           <p className="hero-copy">
-            India’s single-seller store — shop, pay with Razorpay, and track delivery
-            from one official seller account, just like Amazon Your Orders.
+            An elegant atelier of fibre idols and heritage murtis — Ganpati, Swami Samarth,
+            Shivaji Maharaj, and festive décor, sold and shipped by one trusted seller.
           </p>
           <div className="hero-actions">
             <Link to="/shop" className="btn btn-gold">
-              Start shopping
+              Explore the collection
             </Link>
-            <Link to="/login" className="btn btn-ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)' }}>
+            <Link
+              to="/login"
+              className="btn btn-ghost"
+              style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)' }}
+            >
               Sign in to your account
             </Link>
           </div>
@@ -29,28 +34,25 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <div>
-              <h2>Shop with confidence</h2>
-              <p>One seller. One catalog. Full order tracking for every customer account.</p>
+              <h2>Crafted with devotion</h2>
+              <p>
+                A refined digital boutique for Swastik Handicrafts — clearer than a basic shop grid,
+                with the warmth of a Pune atelier.
+              </p>
             </div>
           </div>
           <div className="product-grid">
-            <div>
-              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Sold by BharatBazaar</h3>
-              <p style={{ color: 'var(--muted)' }}>
-                No marketplace sellers — every item is fulfilled by the store admin.
-              </p>
+            <div className="feature-block">
+              <h3>Sacred collection</h3>
+              <p>Ganesh, Devi, saints, and heritage figures finished in polyresin fibre.</p>
             </div>
-            <div>
-              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Your Account</h3>
-              <p style={{ color: 'var(--muted)' }}>
-                Standard customer access: profile, saved addresses, and Your Orders tracking.
-              </p>
+            <div className="feature-block">
+              <h3>Sold by Swastik</h3>
+              <p>Single-seller store — no marketplace middlemen. Admin fulfills every order.</p>
             </div>
-            <div>
-              <h3 style={{ color: 'var(--forest)', marginTop: 0 }}>Track every package</h3>
-              <p style={{ color: 'var(--muted)' }}>
-                After payment, the seller confirms, adds AWB details, and you follow status live.
-              </p>
+            <div className="feature-block">
+              <h3>Track every murti</h3>
+              <p>Pay with Razorpay, then follow packing and AWB updates in Your Orders.</p>
             </div>
           </div>
         </div>

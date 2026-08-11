@@ -30,7 +30,7 @@ export default function Register() {
   return (
     <div className="container auth-layout">
       <h1 className="page-title">Create account</h1>
-      <p style={{ color: 'var(--muted)', marginTop: 0 }}>Join BharatBazaar for faster checkout across India.</p>
+      <p style={{ color: 'var(--muted)', marginTop: 0 }}>Join Swastik Handicrafts for faster checkout across India.</p>
       {error && <div className="alert alert-error">{error}</div>}
       <form className="panel form-grid" onSubmit={handleSubmit}>
         <label>

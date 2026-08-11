@@ -30,8 +30,8 @@ export default function Shop() {
       <div className="container">
         <div className="section-head">
           <div>
-            <h2>Shop</h2>
-            <p>Browse handpicked products with transparent INR pricing.</p>
+            <h2>Collection</h2>
+            <p>Browse idols, heritage murtis, and festive décor — priced in INR.</p>
           </div>
         </div>
 

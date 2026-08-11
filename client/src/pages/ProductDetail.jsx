@@ -54,7 +54,7 @@ export default function ProductDetail() {
         </div>
         <p>{product.description}</p>
         <div className="shipping-box" style={{ marginBottom: '1rem' }}>
-          <strong>Sold by BharatBazaar</strong>
+          <strong>Sold by Swastik Handicrafts</strong>
           <div className="muted">Single official seller · ships across India</div>
         </div>
         <p style={{ fontSize: '0.9rem' }}>

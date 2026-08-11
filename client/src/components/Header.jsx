@@ -11,9 +11,12 @@ export default function Header() {
     <header className="site-header">
       <div className="container nav">
         <Link to="/" className="brand" onClick={() => setOpen(false)}>
-          <div className="brand-logo">भ</div>
-          <div className="brand-mark">
-            Bharat<span>Bazaar</span>
+          <div className="brand-logo">स्व</div>
+          <div>
+            <div className="brand-mark">
+              Swastik <span>Handicrafts</span>
+            </div>
+            <span className="brand-sub">Pune · Est. atelier</span>
           </div>
         </Link>
 
@@ -23,7 +26,7 @@ export default function Header() {
 
         <nav className={`nav-links ${open ? 'open' : ''}`}>
           <NavLink to="/shop" onClick={() => setOpen(false)}>
-            Shop
+            Collection
           </NavLink>
           {user?.role === 'admin' ? (
             <NavLink to="/admin" onClick={() => setOpen(false)}>
@@ -32,7 +35,7 @@ export default function Header() {
           ) : (
             <>
               <NavLink to="/orders" onClick={() => setOpen(false)}>
-                Returns & Orders
+                Your Orders
               </NavLink>
               {user && (
                 <NavLink to="/account" onClick={() => setOpen(false)}>

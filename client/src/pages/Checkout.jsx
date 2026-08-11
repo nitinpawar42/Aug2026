@@ -186,7 +186,7 @@ export default function Checkout() {
 
       <form className="checkout-layout" onSubmit={handlePay}>
         <div className="panel">
-          <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Delivery address</h3>
+          <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Delivery address</h3>
           <div className="form-grid">
             <div className="form-grid two">
               <label>
@@ -245,7 +245,7 @@ export default function Checkout() {
         </div>
 
         <aside className="panel">
-          <h3 style={{ marginTop: 0, color: 'var(--forest)' }}>Pay with Razorpay</h3>
+          <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Pay with Razorpay</h3>
           {items.map((i) => (
             <div className="summary-row" key={i.product_id}>
               <span>{i.name} × {i.quantity}</span>
