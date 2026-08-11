@@ -1,8 +1,10 @@
 const express = require('express');
 const db = require('../db/database');
 const { adminRequired } = require('../middleware/auth');
+const { registerUploadRoutes } = require('./upload');
 
 const router = express.Router();
+registerUploadRoutes(router);
 
 function slugify(text) {
   return String(text)
@@ -207,23 +209,27 @@ router.post('/products', adminRequired, (req, res) => {
     mrp,
     category,
     image_url,
+    video_url,
     weight_grams,
     stock,
     rating,
     slug,
   } = req.body || {};
 
-  if (!name || !description || price == null || !category || !image_url) {
-    return res.status(400).json({ error: 'Name, description, price, category and image_url are required' });
+  if (!name || !description || price == null || !category) {
+    return res.status(400).json({ error: 'Name, description, price and category are required' });
   }
 
   const finalSlug = slug ? uniqueSlug(slug) : uniqueSlug(name);
   const finalMrp = Number(mrp) || Number(price);
+  const image = image_url ? String(image_url).trim() : '';
+  const video = video_url ? String(video_url).trim() : '';
+
   const result = db
     .prepare(
       `INSERT INTO products
-        (name, slug, description, price, mrp, category, image_url, weight_grams, stock, rating)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (name, slug, description, price, mrp, category, image_url, video_url, weight_grams, stock, rating)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       name.trim(),
@@ -232,13 +238,13 @@ router.post('/products', adminRequired, (req, res) => {
       Number(price),
       finalMrp,
       category.trim(),
-      image_url.trim(),
+      image,
+      video || null,
       Number(weight_grams) || 500,
       Number(stock) || 0,
       Number(rating) || 4.5
     );
 
-  // Ensure category exists in categories table
   db.prepare('INSERT OR IGNORE INTO categories (name, description) VALUES (?, ?)').run(category.trim(), '');
 
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid);
@@ -257,6 +263,7 @@ router.put('/products/:id', adminRequired, (req, res) => {
     mrp = existing.mrp,
     category = existing.category,
     image_url = existing.image_url,
+    video_url = existing.video_url,
     weight_grams = existing.weight_grams,
     stock = existing.stock,
     rating = existing.rating,
@@ -265,7 +272,7 @@ router.put('/products/:id', adminRequired, (req, res) => {
   db.prepare(
     `UPDATE products SET
       name = ?, description = ?, price = ?, mrp = ?, category = ?,
-      image_url = ?, weight_grams = ?, stock = ?, rating = ?
+      image_url = ?, video_url = ?, weight_grams = ?, stock = ?, rating = ?
      WHERE id = ?`
   ).run(
     name.trim(),
@@ -273,7 +280,8 @@ router.put('/products/:id', adminRequired, (req, res) => {
     Number(price),
     Number(mrp),
     category.trim(),
-    image_url.trim(),
+    image_url ? String(image_url).trim() : '',
+    video_url ? String(video_url).trim() : null,
     Number(weight_grams),
     Number(stock),
     Number(rating),

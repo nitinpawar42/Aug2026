@@ -12,6 +12,7 @@ const EMPTY_PRODUCT = {
   mrp: '',
   category: '',
   image_url: '',
+  video_url: '',
   weight_grams: 500,
   stock: 50,
   rating: 4.5,
@@ -47,6 +48,9 @@ export default function Admin() {
   const [categories, setCategories] = useState([]);
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
   const [editingId, setEditingId] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [videoFile, setVideoFile] = useState(null);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [categoryForm, setCategoryForm] = useState({ name: '', description: '' });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -148,11 +152,28 @@ export default function Admin() {
     else await loadAll();
   }
 
+  async function uploadSelectedMedia() {
+    if (!imageFile && !videoFile) return {};
+    const body = new FormData();
+    if (imageFile) body.append('image', imageFile);
+    if (videoFile) body.append('video', videoFile);
+    setUploadingMedia(true);
+    try {
+      const { data } = await api.post('/admin/upload', body, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return data;
+    } finally {
+      setUploadingMedia(false);
+    }
+  }
+
   async function saveProduct(e) {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
+      const uploaded = await uploadSelectedMedia();
       const payload = {
         ...productForm,
         price: Number(productForm.price),
@@ -160,6 +181,8 @@ export default function Admin() {
         weight_grams: Number(productForm.weight_grams),
         stock: Number(productForm.stock),
         rating: Number(productForm.rating),
+        image_url: uploaded.image_url || productForm.image_url || '',
+        video_url: uploaded.video_url || productForm.video_url || '',
       };
       if (editingId) {
         await api.put(`/admin/products/${editingId}`, payload);
@@ -169,6 +192,8 @@ export default function Admin() {
         flash('Product listed on store');
       }
       setProductForm({ ...EMPTY_PRODUCT, category: categoryOptions[0] || '' });
+      setImageFile(null);
+      setVideoFile(null);
       setEditingId(null);
       await loadAll();
     } catch (err) {
@@ -186,11 +211,14 @@ export default function Admin() {
       price: p.price,
       mrp: p.mrp,
       category: p.category,
-      image_url: p.image_url,
+      image_url: p.image_url || '',
+      video_url: p.video_url || '',
       weight_grams: p.weight_grams,
       stock: p.stock,
       rating: p.rating,
     });
+    setImageFile(null);
+    setVideoFile(null);
     setTab('products');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -517,10 +545,65 @@ export default function Admin() {
                     ))}
                   </select>
                 </label>
-                <label>
-                  Image URL
-                  <input required value={productForm.image_url} onChange={(e) => setProductForm({ ...productForm, image_url: e.target.value })} placeholder="https://..." />
-                </label>
+
+                <div className="media-upload-box">
+                  <strong>Product media</strong>
+                  <p className="muted" style={{ margin: '0.35rem 0 0.75rem' }}>
+                    Upload from your device, or paste an optional URL. Both are optional.
+                  </p>
+                  <label>
+                    Upload image from device
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                  {imageFile && <div className="muted">Selected image: {imageFile.name}</div>}
+                  <label>
+                    Image URL (optional)
+                    <input
+                      value={productForm.image_url}
+                      onChange={(e) => setProductForm({ ...productForm, image_url: e.target.value })}
+                      placeholder="https://... or leave blank if uploading"
+                    />
+                  </label>
+                  {(productForm.image_url || imageFile) && (
+                    <div className="media-preview">
+                      <img
+                        src={imageFile ? URL.createObjectURL(imageFile) : productForm.image_url}
+                        alt="Preview"
+                      />
+                    </div>
+                  )}
+
+                  <label>
+                    Upload video from device
+                    <input
+                      type="file"
+                      accept="video/*"
+                      onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                  {videoFile && <div className="muted">Selected video: {videoFile.name}</div>}
+                  <label>
+                    Video URL (optional)
+                    <input
+                      value={productForm.video_url}
+                      onChange={(e) => setProductForm({ ...productForm, video_url: e.target.value })}
+                      placeholder="https://... or leave blank if uploading"
+                    />
+                  </label>
+                  {(productForm.video_url || videoFile) && (
+                    <div className="media-preview">
+                      <video
+                        controls
+                        src={videoFile ? URL.createObjectURL(videoFile) : productForm.video_url}
+                      />
+                    </div>
+                  )}
+                </div>
+
                 <div className="form-grid two">
                   <label>
                     Weight (g)
@@ -532,8 +615,12 @@ export default function Admin() {
                   </label>
                 </div>
                 <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                  <button className="btn btn-admin" type="submit" disabled={busy}>
-                    {editingId ? 'Update product' : 'Publish product'}
+                  <button className="btn btn-admin" type="submit" disabled={busy || uploadingMedia}>
+                    {busy || uploadingMedia
+                      ? 'Saving…'
+                      : editingId
+                        ? 'Update product'
+                        : 'Publish product'}
                   </button>
                   {editingId && (
                     <button
@@ -541,6 +628,8 @@ export default function Admin() {
                       className="btn btn-ghost"
                       onClick={() => {
                         setEditingId(null);
+                        setImageFile(null);
+                        setVideoFile(null);
                         setProductForm({ ...EMPTY_PRODUCT, category: categoryOptions[0] || '' });
                       }}
                     >
@@ -555,10 +644,17 @@ export default function Admin() {
                 <div className="admin-product-list">
                   {products.map((p) => (
                     <div className="admin-product-row" key={p.id}>
-                      <img src={p.image_url} alt="" />
+                      {p.image_url ? (
+                        <img src={p.image_url} alt="" />
+                      ) : (
+                        <div className="media-fallback-thumb">{p.name.slice(0, 1)}</div>
+                      )}
                       <div>
                         <strong>{p.name}</strong>
-                        <div className="muted">{p.category} · stock {p.stock} · Sold by Swastik Handicrafts</div>
+                        <div className="muted">
+                          {p.category} · stock {p.stock}
+                          {p.video_url ? ' · has video' : ''}
+                        </div>
                         <div>{formatINR(p.price)}</div>
                       </div>
                       <div className="admin-row-actions">
@@ -576,6 +672,9 @@ export default function Admin() {
             <div className="admin-grid">
               <form className="panel admin-panel form-grid" onSubmit={saveCategory}>
                 <h3 style={{ marginTop: 0, color: 'var(--wine)' }}>Add category</h3>
+                <p className="muted" style={{ marginTop: 0 }}>
+                  Match the Swastik Handicrafts product families (Swami Samarth, Ganesh, Shivaji, etc.).
+                </p>
                 <label>
                   Name
                   <input required value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} />

@@ -9,12 +9,21 @@ function formatINR(n) {
 }
 
 export default function ProductCard({ product }) {
-  const discount = Math.round(((product.mrp - product.price) / product.mrp) * 100);
+  const discount = product.mrp
+    ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
+    : 0;
 
   return (
     <article className="product-tile">
       <Link to={`/product/${product.slug}`} className="product-media">
-        <img src={product.image_url} alt={product.name} loading="lazy" />
+        {product.image_url ? (
+          <img src={product.image_url} alt={product.name} loading="lazy" />
+        ) : (
+          <div className="media-fallback">
+            <span>{product.name}</span>
+          </div>
+        )}
+        {product.video_url ? <span className="video-badge">Video</span> : null}
       </Link>
       <div className="product-meta">
         <Link to={`/product/${product.slug}`}>
@@ -24,7 +33,7 @@ export default function ProductCard({ product }) {
         <div className="sold-by">Sold by Swastik Handicrafts</div>
         <div className="price-row">
           <span className="price">{formatINR(product.price)}</span>
-          <span className="mrp">{formatINR(product.mrp)}</span>
+          {product.mrp > product.price && <span className="mrp">{formatINR(product.mrp)}</span>}
           {discount > 0 && <span className="rating">{discount}% off</span>}
         </div>
       </div>

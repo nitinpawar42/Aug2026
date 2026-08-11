@@ -37,7 +37,8 @@ db.exec(`
     price REAL NOT NULL,
     mrp REAL NOT NULL,
     category TEXT NOT NULL,
-    image_url TEXT NOT NULL,
+    image_url TEXT DEFAULT '',
+    video_url TEXT,
     weight_grams INTEGER NOT NULL DEFAULT 500,
     stock INTEGER NOT NULL DEFAULT 50,
     rating REAL DEFAULT 4.5,
@@ -99,6 +100,8 @@ function ensureColumn(table, column, definition) {
 }
 
 ensureColumn('users', 'role', `TEXT NOT NULL DEFAULT 'customer'`);
+ensureColumn('products', 'video_url', 'TEXT');
+ensureColumn('products', 'image_url', `TEXT DEFAULT ''`);
 
 // Amazon-style fulfillment fields (single seller = store admin)
 ensureColumn('orders', 'tracking_number', 'TEXT');

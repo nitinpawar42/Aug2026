@@ -7,5 +7,6 @@ data/
 .DS_Store
 client/dist/
 server/data/
+server/uploads/
 *.log
 .vite/

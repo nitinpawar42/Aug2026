@@ -22,7 +22,11 @@ export default function Cart() {
         <div>
           {items.map((item) => (
             <div className="line-item" key={item.product_id}>
-              <img src={item.image_url} alt={item.name} />
+              {item.image_url ? (
+                <img src={item.image_url} alt={item.name} />
+              ) : (
+                <div className="media-fallback-thumb">{item.name.slice(0, 1)}</div>
+              )}
               <div>
                 <strong>{item.name}</strong>
                 <div style={{ color: 'var(--muted)', marginTop: 4 }}>{formatINR(item.price)} each</div>

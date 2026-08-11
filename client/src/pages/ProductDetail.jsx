@@ -42,14 +42,23 @@ export default function ProductDetail() {
   return (
     <div className="container product-detail">
       <div className="detail-media">
-        <img src={product.image_url} alt={product.name} />
+        {product.image_url ? (
+          <img src={product.image_url} alt={product.name} />
+        ) : (
+          <div className="media-fallback detail-fallback">
+            <span>{product.name}</span>
+          </div>
+        )}
+        {product.video_url ? (
+          <video className="product-video" controls src={product.video_url} poster={product.image_url || undefined} />
+        ) : null}
       </div>
       <div className="detail-copy">
-        <div className="category" style={{ color: 'var(--gold)', fontWeight: 600 }}>{product.category}</div>
+        <div className="category" style={{ color: 'var(--brass)', fontWeight: 600 }}>{product.category}</div>
         <h1>{product.name}</h1>
         <div className="price-row" style={{ marginBottom: '1rem' }}>
           <span className="price">{formatINR(product.price)}</span>
-          <span className="mrp">{formatINR(product.mrp)}</span>
+          {product.mrp > product.price && <span className="mrp">{formatINR(product.mrp)}</span>}
           <span className="rating">★ {product.rating}</span>
         </div>
         <p>{product.description}</p>
