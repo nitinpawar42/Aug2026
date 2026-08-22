@@ -1,0 +1,63 @@
+export const INDIAN_STATES = [
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry",
+] as const;
+
+export type IndianState = (typeof INDIAN_STATES)[number];
+
+export const PINCODE_CITY_HINTS: Record<string, { city: string; state: string }> = {
+  "400001": { city: "Mumbai", state: "Maharashtra" },
+  "411001": { city: "Pune", state: "Maharashtra" },
+  "110001": { city: "New Delhi", state: "Delhi" },
+  "560001": { city: "Bengaluru", state: "Karnataka" },
+  "600001": { city: "Chennai", state: "Tamil Nadu" },
+  "700001": { city: "Kolkata", state: "West Bengal" },
+  "500001": { city: "Hyderabad", state: "Telangana" },
+  "380001": { city: "Ahmedabad", state: "Gujarat" },
+  "302001": { city: "Jaipur", state: "Rajasthan" },
+  "226001": { city: "Lucknow", state: "Uttar Pradesh" },
+  "682001": { city: "Kochi", state: "Kerala" },
+  "641001": { city: "Coimbatore", state: "Tamil Nadu" },
+  "395001": { city: "Surat", state: "Gujarat" },
+  "440001": { city: "Nagpur", state: "Maharashtra" },
+  "422001": { city: "Nashik", state: "Maharashtra" },
+  "575001": { city: "Mangaluru", state: "Karnataka" },
+};
+
+export function lookupPincode(pincode: string) {
+  return PINCODE_CITY_HINTS[pincode];
+}

@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --cream: #f6efe4;
+  --cream-deep: #efe4d2;
+  --ink: #1c1410;
+  --ink-soft: #4a3b32;
+  --maroon: #6f1d1b;
+  --maroon-deep: #4a1010;
+  --gold: #c4a35a;
+  --gold-deep: #9a7b32;
+  --saffron: #c45c26;
+  --leaf: #2f5d50;
+  --paper: #fffcf7;
+  --line: rgba(111, 29, 27, 0.14);
+}
+
+@theme inline {
+  --color-cream: var(--cream);
+  --color-cream-deep: var(--cream-deep);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-maroon: var(--maroon);
+  --color-maroon-deep: var(--maroon-deep);
+  --color-gold: var(--gold);
+  --color-gold-deep: var(--gold-deep);
+  --color-saffron: var(--saffron);
+  --color-leaf: var(--leaf);
+  --color-paper: var(--paper);
+  --color-line: var(--line);
+  --font-sans: var(--font-outfit);
+  --font-serif: var(--font-cormorant);
+  --font-deva: var(--font-noto-deva);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(196, 163, 90, 0.35);
+}
+
+.ornament {
+  background-image: radial-gradient(circle at 20% 20%, rgba(196, 163, 90, 0.18), transparent 40%),
+    radial-gradient(circle at 80% 0%, rgba(111, 29, 27, 0.08), transparent 35%);
+}
+
+.gold-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.7s ease both;
+}
