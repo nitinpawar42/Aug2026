@@ -142,10 +142,14 @@ export class FirestoreStore extends MemoryStore implements DataStore {
   }
 
   async getUserByEmail(email: string) {
-    const snap = await requireDb().collection("users").where("email", "==", email.toLowerCase()).limit(1).get();
-    if (!snap.empty) {
-      const d = snap.docs[0]!;
-      return { id: d.id, ...d.data() } as UserProfile;
+    try {
+      const snap = await requireDb().collection("users").where("email", "==", email.toLowerCase()).limit(1).get();
+      if (!snap.empty) {
+        const d = snap.docs[0]!;
+        return { id: d.id, ...d.data() } as UserProfile;
+      }
+    } catch {
+      /* fall through to in-memory demo users */
     }
     return super.getUserByEmail(email);
   }

@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   const refresh = async () => {
-    const res = await fetch("/api/auth/session");
+    const res = await fetch("/api/auth/session", { credentials: "include" });
     const data = await res.json();
     setUser(data.user ?? null);
     setLoading(false);
@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/session")
+    fetch("/api/auth/session", { credentials: "include" })
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;

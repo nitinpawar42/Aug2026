@@ -37,15 +37,23 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return decodeSession(store.get(COOKIE)?.value);
 }
 
-export async function setSessionCookie(user: SessionUser) {
-  const store = await cookies();
-  store.set(COOKIE, encodeSession(user), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+export function sessionCookieOptions() {
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "";
+  const secure =
+    process.env.COOKIE_SECURE === "true" ||
+    (process.env.COOKIE_SECURE !== "false" && site.startsWith("https"));
+  return {
+    httpOnly: true as const,
+    sameSite: "lax" as const,
+    secure,
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
-  });
+  };
+}
+
+export async function setSessionCookie(user: SessionUser) {
+  const store = await cookies();
+  store.set(COOKIE, encodeSession(user), sessionCookieOptions());
 }
 
 export async function clearSessionCookie() {

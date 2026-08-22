@@ -1,5 +1,6 @@
 import { getAdminAuth } from "@/lib/firebase/admin";
 import { getStore } from "@/lib/db/store";
+import { seedUsers } from "@/lib/data/seed";
 import { generateId } from "@/lib/utils";
 import type { SessionUser, UserRole } from "@/types";
 
@@ -10,14 +11,22 @@ const DEMO_PASSWORDS: Record<string, string> = {
 };
 
 export async function loginWithPassword(email: string, password: string): Promise<SessionUser> {
-  const store = getStore();
-  const user = await store.getUserByEmail(email.toLowerCase());
-  if (!user || user.status !== "active") {
-    throw new Error("Invalid email or password");
-  }
-  const expected = DEMO_PASSWORDS[user.email];
+  const normalized = email.trim().toLowerCase();
+  const expected = DEMO_PASSWORDS[normalized];
   if (!expected || expected !== password) {
-    throw new Error("Invalid email or password");
+    throw new Error("Invalid email or password. Try admin@divyakala.in / Admin@123");
+  }
+  let user;
+  try {
+    user = await getStore().getUserByEmail(normalized);
+  } catch {
+    user = undefined;
+  }
+  if (!user) {
+    user = seedUsers.find((u) => u.email === normalized);
+  }
+  if (!user || user.status !== "active") {
+    throw new Error("Invalid email or password. Try admin@divyakala.in / Admin@123");
   }
   return {
     id: user.id,
